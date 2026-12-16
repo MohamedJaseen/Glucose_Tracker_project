@@ -1,0 +1,26 @@
+{
+  "name": "@sweety/server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "migrate": "node --import dotenv/config ../node_modules/node-pg-migrate/bin/node-pg-migrate.js -m db/migrations up",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "dotenv": "latest",
+    "express": "latest",
+    "express-rate-limit": "latest",
+    "helmet": "latest",
+    "node-pg-migrate": "latest",
+    "pg": "latest",
+    "pino": "latest",
+    "pino-http": "latest",
+    "zod": "latest"
+  },
+  "devDependencies": {
+    "supertest": "latest",
+    "vitest": "latest"
+  }
+}
