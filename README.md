@@ -9,7 +9,35 @@ previous-month summaries.
 - Node.js 22 or newer and npm
 - Docker with Docker Compose
 
-## Install and configure
+## Run with Docker Compose
+
+The Compose stack is the recommended way to run the complete application:
+
+```sh
+docker compose up --build
+```
+
+Open [http://localhost:8080](http://localhost:8080). PostgreSQL starts first,
+the one-shot migration service waits for its health check, and the API and
+Nginx client wait for their dependencies to be healthy. Nginx serves the React
+app and proxies `/api` to the API so session cookies remain same-origin.
+
+Compose reads its default settings from `server/.env.example`; an optional
+`server/.env` overrides application settings. Compose keeps `NODE_ENV` in
+development mode and overrides the database URLs, API port, and allowed origin
+for its internal network and `localhost:8080`. To load the documented demo
+account after startup:
+
+```sh
+docker compose exec server npm run seed
+```
+
+Use the demo credentials documented below, or register a new patient account.
+Stop the stack with `docker compose down`; the PostgreSQL named volume remains.
+
+## Run locally with Node.js
+
+For Vite hot reload and a host-run API:
 
 1. Copy `server/.env.example` to `server/.env` and adjust local values if
    needed. In PowerShell:
@@ -24,10 +52,10 @@ previous-month summaries.
    npm ci
    ```
 
-3. Start PostgreSQL and wait for its health check:
+3. Start only PostgreSQL and wait for its health check:
 
    ```sh
-   docker compose up -d
+   docker compose up -d postgres
    ```
 
    Compose initializes both `sweety` and `sweety_test` databases.
@@ -42,7 +70,7 @@ previous-month summaries.
    The seed script creates or refreshes `demo@sweety.test` and ensures readings
    exist for every day of the previous month, plus a varied recent period.
 
-## Run
+## Development server
 
 Start the API and client together:
 
@@ -53,8 +81,9 @@ npm run dev
 The API listens on `http://localhost:5000`; the Vite client listens on
 `http://localhost:5173` and proxies `/api` requests to the API, keeping browser
 requests same-origin. To run them separately, use `npm run dev -w server` and
-`npm run dev -w client` in separate terminals. Open `/login` and use the local
-demo credentials:
+`npm run dev -w client` in separate terminals.
+
+After running the seed command above, sign in with these local demo credentials:
 
 - Email: `demo@sweety.test`
 - Password: `SweetyDemo2026!`
@@ -91,7 +120,10 @@ Without it, those integration cases are skipped while unit tests still run.
 | `BCRYPT_COST`       | No         | `12`                    | bcrypt work factor (use `4` for tests).                                 |
 
 `server/.env.example` contains every application and client environment variable
-with local-only placeholder values. Never commit `server/.env`.
+with local-only placeholder values. Compose reads it directly and optionally
+overlays `server/.env`. The client build defaults `VITE_APP_TIMEZONE` to
+`Asia/Kolkata`; set that variable in the shell when building if you use a
+different timezone. Never commit `server/.env`.
 
 ## API summary
 

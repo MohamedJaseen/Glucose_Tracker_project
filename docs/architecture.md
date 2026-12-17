@@ -9,8 +9,26 @@ flowchart LR
   Repository --> PostgreSQL[(PostgreSQL)]
 ```
 
-The current Level 0 API has a health route and is intentionally small. As features are introduced, dependencies will follow the flow shown above.
+Feature APIs follow the layered flow shown above.
 
 **Dependency rule:** domain depends on nothing; services depend on ports; only `container.js` knows concrete classes.
 
-The client uses the Vite `/api` proxy instead of CORS so API calls and cookies remain same-origin.
+Development uses the Vite `/api` proxy; the Compose stack uses Nginx. Both
+proxy `/api` without enabling CORS so API calls and cookies remain same-origin.
+
+## Docker Compose deployment
+
+```mermaid
+flowchart LR
+  Browser -->|http://localhost:8080| Nginx[Nginx + React static build]
+  Nginx -->|same-origin /api proxy| API[Express server, non-root]
+  API --> PostgreSQL[(PostgreSQL)]
+  Migration[One-shot migrations] --> PostgreSQL
+  API -. starts after successful migration .-> Migration
+  Nginx -. starts after API is healthy .-> API
+```
+
+Compose waits for PostgreSQL health before migrations, for migration success
+before starting the API, and for API health before starting Nginx. The local
+Compose stack runs in development mode so session cookies work over HTTP on
+localhost.
