@@ -11,6 +11,9 @@ import { createClock } from "./infra/clock.js";
 import { createReadingRepository } from "./modules/readings/readingRepository.js";
 import { createReadingService } from "./modules/readings/readingService.js";
 import { createReadingRoutes } from "./modules/readings/routes.js";
+import { createReportRepository } from "./modules/reports/reportRepository.js";
+import { createReportService } from "./modules/reports/reportService.js";
+import { createReportRoutes } from "./modules/reports/routes.js";
 
 export function createContainer(config) {
   const db = createDb(config.databaseUrl);
@@ -43,6 +46,9 @@ export function createContainer(config) {
   const clock = createClock({ timezone: config.appTimezone });
   const readingService = createReadingService({ readingRepository, clock });
   const readingsRoutes = createReadingRoutes({ readingService, authService });
+  const reportRepository = createReportRepository({ db });
+  const reportService = createReportService({ reportRepository, clock });
+  const reportsRoutes = createReportRoutes({ reportService, authService });
   const app = createApp({
     db,
     config,
@@ -50,6 +56,7 @@ export function createContainer(config) {
     sessionMiddleware,
     authRoutes,
     readingsRoutes,
+    reportsRoutes,
   });
 
   return {

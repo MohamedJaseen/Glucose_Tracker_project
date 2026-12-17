@@ -23,3 +23,7 @@ Every reading endpoint requires an authenticated session. The server always take
 | `GET`    | `/api/readings?date=YYYY-MM-DD` | Lists that user's readings for the date, ordered morning fasting, after breakfast, after lunch, after dinner. |
 
 Dates must be real `YYYY-MM-DD` calendar dates and cannot be in the future in `APP_TIMEZONE`. Values must be whole numbers from 40 to 600 mg/dl inclusive. Each user may record at most one reading per slot and four readings per date. Updates exclude their own reading from the count and duplicate-slot checks. An ID that is missing or owned by another user returns `404 Reading not found.`.
+
+## Reports
+
+`GET /api/reports?date=YYYY-MM-DD` requires authentication. The date is optional and defaults to `Clock.today()`; invalid dates return `400`, and future dates return `400` with `Date cannot be in the future.`. The response includes daily, month-to-date, and complete previous-month ranges and aggregates, plus daily readings with human-readable slot labels. Empty periods have `count: 0` and `null` highest, lowest, and average values.

@@ -33,4 +33,11 @@ describe("requireAuth", () => {
     expect(response.status).toBe(401);
     expect(response.body.error.code).toBe("UNAUTHORIZED");
   });
+
+  it("requires authentication for reports", async () => {
+    const response = await request(container.app).get("/api/reports");
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe("UNAUTHORIZED");
+  });
 });

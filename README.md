@@ -1,6 +1,6 @@
 # Sweety
 
-Sweety is a blood-glucose tracking application. The project currently includes its foundation, patient account authentication, and daily glucose-reading management; reports are not implemented.
+Sweety is a blood-glucose tracking application. The project currently includes its foundation, patient account authentication, daily glucose-reading management, and date-based reports.
 
 ## Prerequisites
 

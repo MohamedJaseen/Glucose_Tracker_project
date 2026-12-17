@@ -15,6 +15,7 @@ export function createApp({
   sessionMiddleware,
   authRoutes,
   readingsRoutes,
+  reportsRoutes,
 }) {
   const app = express();
 
@@ -47,6 +48,7 @@ export function createApp({
     app.use("/api/auth", authRoutes);
   }
   if (readingsRoutes) app.use("/api/readings", readingsRoutes);
+  if (reportsRoutes) app.use("/api/reports", reportsRoutes);
   app.use("/api", createHealthRoutes({ db }));
   app.use(notFound);
   app.use(errorHandler);
