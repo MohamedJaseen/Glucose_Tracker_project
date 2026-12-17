@@ -19,7 +19,8 @@ const envSchema = z
     PORT: z.coerce.number().int().min(1).max(65535).default(5000),
     DATABASE_URL: databaseUrl,
     TEST_DATABASE_URL: databaseUrl,
-    SESSION_SECRET: z.string().optional(),
+    SESSION_SECRET: z.string().min(1),
+    APP_ORIGIN: z.string().url().optional(),
     APP_TIMEZONE: z.string().default("Asia/Kolkata"),
     LOG_LEVEL: z
       .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
@@ -35,6 +36,14 @@ const envSchema = z
         code: "custom",
         path: ["SESSION_SECRET"],
         message: "must be at least 32 characters in production",
+      });
+    }
+
+    if (config.NODE_ENV === "production" && !config.APP_ORIGIN) {
+      context.addIssue({
+        code: "custom",
+        path: ["APP_ORIGIN"],
+        message: "is required in production",
       });
     }
 
@@ -65,6 +74,7 @@ export function parseEnv(environment) {
     databaseUrl: result.data.DATABASE_URL,
     testDatabaseUrl: result.data.TEST_DATABASE_URL,
     sessionSecret: result.data.SESSION_SECRET,
+    appOrigin: result.data.APP_ORIGIN ?? "http://localhost:5173",
     appTimezone: result.data.APP_TIMEZONE,
     logLevel: result.data.LOG_LEVEL,
     bcryptCost: result.data.BCRYPT_COST,

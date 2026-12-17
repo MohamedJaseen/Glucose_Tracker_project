@@ -3,7 +3,7 @@ import { createContainer } from "./container.js";
 import { loadEnv } from "./config/env.js";
 
 const config = loadEnv();
-const { app, db, logger } = createContainer(config);
+const { app, close, logger } = createContainer(config);
 const server = app.listen(config.port, () => {
   logger.info({ port: config.port }, "Sweety API listening");
 });
@@ -18,7 +18,7 @@ async function shutdown(signal) {
   server.close(async (error) => {
     if (error) logger.error({ err: error }, "HTTP server shutdown failed");
     try {
-      await db.close();
+      await close();
       process.exitCode = error ? 1 : 0;
     } catch (closeError) {
       logger.error({ err: closeError }, "Database shutdown failed");

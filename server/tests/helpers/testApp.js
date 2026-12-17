@@ -1,15 +1,18 @@
-import { createApp } from "../../src/app.js";
-import { createDb } from "../../src/infra/db.js";
-import { createLogger } from "../../src/shared/logger.js";
+import { createContainer } from "../../src/container.js";
 
-export function testApp({ db, config = {} } = {}) {
-  const testDb = db ?? createDb(process.env.TEST_DATABASE_URL);
-  const logger = createLogger({ level: "silent" });
-
-  return {
-    app: createApp({ db: testDb, config, logger }),
-    db: testDb,
-  };
+export function testApp({ config = {} } = {}) {
+  return createContainer({
+    databaseUrl: process.env.TEST_DATABASE_URL,
+    testDatabaseUrl: process.env.TEST_DATABASE_URL,
+    sessionSecret:
+      process.env.SESSION_SECRET ??
+      "test-session-secret-at-least-thirty-two-characters",
+    appOrigin: process.env.APP_ORIGIN ?? "http://localhost:5173",
+    nodeEnv: "test",
+    bcryptCost: Number(process.env.BCRYPT_COST ?? 4),
+    logLevel: "silent",
+    ...config,
+  });
 }
 
 export async function truncate(db, tables) {

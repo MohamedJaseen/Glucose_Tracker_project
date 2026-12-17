@@ -4,10 +4,17 @@ import helmet from "helmet";
 import pinoHttp from "pino-http";
 import { randomUUID } from "node:crypto";
 import { createHealthRoutes } from "./modules/health/routes.js";
+import { originCheck } from "./shared/originCheck.js";
 import { errorHandler } from "./shared/errorHandler.js";
 import { notFound } from "./shared/notFound.js";
 
-export function createApp({ db, config: _config, logger }) {
+export function createApp({
+  db,
+  config,
+  logger,
+  sessionMiddleware,
+  authRoutes,
+}) {
   const app = express();
 
   app.use(helmet());
@@ -33,6 +40,10 @@ export function createApp({ db, config: _config, logger }) {
       },
     }),
   );
+  app.use("/api", originCheck(config.appOrigin ?? "http://localhost:5173"));
+  if (sessionMiddleware && authRoutes) {
+    app.use("/api/auth", sessionMiddleware, authRoutes);
+  }
   app.use("/api", createHealthRoutes({ db }));
   app.use(notFound);
   app.use(errorHandler);

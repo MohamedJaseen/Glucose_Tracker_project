@@ -25,6 +25,8 @@ jobs:
       NODE_ENV: test
       DATABASE_URL: postgres://sweety:sweety@localhost:5432/sweety
       TEST_DATABASE_URL: postgres://sweety:sweety@localhost:5432/sweety_test
+      SESSION_SECRET: test-session-secret-at-least-thirty-two-characters
+      APP_ORIGIN: http://localhost:5173
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
