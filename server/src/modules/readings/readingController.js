@@ -26,11 +26,16 @@ export function createReadingController({ readingService }) {
     },
 
     async list(req, res) {
-      const readings = await readingService.list({
+      const result = await readingService.list({
         userId: req.user.id,
         date: req.query.date,
+        page: req.query.page === undefined ? 1 : Number(req.query.page),
+        limit: req.query.limit === undefined ? 20 : Number(req.query.limit),
       });
-      return res.status(200).json({ readings });
+      if (req.query.date !== undefined) {
+        return res.status(200).json({ readings: result });
+      }
+      return res.status(200).json(result);
     },
   };
 }

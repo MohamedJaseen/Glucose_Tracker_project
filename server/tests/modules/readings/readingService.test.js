@@ -26,6 +26,7 @@ function createFixture({
   const readingRepository = {
     withDayLock: vi.fn((_options, work) => work(transactionRepository)),
     listForDay: vi.fn().mockResolvedValue([]),
+    listPageForUser: vi.fn().mockResolvedValue({ data: [], total: 0 }),
     deleteOwned: vi.fn().mockResolvedValue(true),
   };
   const clock = { today: vi.fn(() => today) };
@@ -191,5 +192,44 @@ describe("ReadingService validation", () => {
       message: "Reading not found.",
     });
     expect(transactionRepository.countForDay).not.toHaveBeenCalled();
+  });
+
+  it("paginates the undated list with defaults and the requested offset", async () => {
+    const { service, readingRepository } = createFixture();
+
+    await expect(service.list({ userId })).resolves.toEqual({
+      data: [],
+      page: 1,
+      limit: 20,
+      total: 0,
+      totalPages: 0,
+    });
+    await expect(
+      service.list({ userId, page: 2, limit: 10 }),
+    ).resolves.toMatchObject({ page: 2, limit: 10 });
+    expect(readingRepository.listPageForUser).toHaveBeenNthCalledWith(
+      1,
+      userId,
+      { limit: 20, offset: 0 },
+    );
+    expect(readingRepository.listPageForUser).toHaveBeenNthCalledWith(
+      2,
+      userId,
+      { limit: 10, offset: 10 },
+    );
+  });
+
+  it("rejects pagination values outside the supported range", async () => {
+    const { service, readingRepository } = createFixture();
+
+    await expect(service.list({ userId, page: 0 })).rejects.toMatchObject({
+      status: 400,
+      field: "page",
+    });
+    await expect(service.list({ userId, limit: 101 })).rejects.toMatchObject({
+      status: 400,
+      field: "limit",
+    });
+    expect(readingRepository.listPageForUser).not.toHaveBeenCalled();
   });
 });

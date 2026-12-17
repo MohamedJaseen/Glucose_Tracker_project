@@ -149,4 +149,48 @@ describe.skipIf(!hasTestDatabase)("Readings API (PostgreSQL)", () => {
       (await agent.get(`/api/readings?date=${readingDate}`)).body.readings,
     ).toHaveLength(1);
   });
+
+  it("TC-021 paginates all owned readings newest-first when date is omitted", async () => {
+    const owner = await createUser("pagination-owner@example.com");
+    const other = await createUser("pagination-other@example.com");
+    await createReading(owner.agent, {
+      reading_date: "2025-01-12",
+      slot: "morning_fasting",
+    });
+    await createReading(owner.agent, {
+      reading_date: "2025-01-14",
+      slot: "after_lunch",
+    });
+    await createReading(owner.agent, {
+      reading_date: "2025-01-13",
+      slot: "after_breakfast",
+    });
+    await createReading(other.agent, {
+      reading_date: "2025-01-15",
+      slot: "morning_fasting",
+    });
+
+    const firstPage = await owner.agent.get("/api/readings?page=1&limit=2");
+    const secondPage = await owner.agent.get("/api/readings?page=2&limit=2");
+
+    expect(firstPage.status).toBe(200);
+    expect(firstPage.body).toMatchObject({
+      page: 1,
+      limit: 2,
+      total: 3,
+      totalPages: 2,
+    });
+    expect(firstPage.body.data.map(({ reading_date }) => reading_date)).toEqual(
+      ["2025-01-14", "2025-01-13"],
+    );
+    expect(secondPage.body).toMatchObject({
+      page: 2,
+      limit: 2,
+      total: 3,
+      totalPages: 2,
+    });
+    expect(
+      secondPage.body.data.map(({ reading_date }) => reading_date),
+    ).toEqual(["2025-01-12"]);
+  });
 });

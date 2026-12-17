@@ -96,6 +96,28 @@ export function createReadingRepository({ db }) {
       return rows;
     },
 
+    async listPageForUser(userId, { limit, offset }) {
+      const [countResult, dataResult] = await Promise.all([
+        db.query(
+          "SELECT count(*)::int AS total FROM readings WHERE user_id = $1",
+          [userId],
+        ),
+        db.query(
+          `SELECT ${READING_COLUMNS}
+           FROM readings
+           WHERE user_id = $1
+           ORDER BY reading_date DESC, created_at DESC, id DESC
+           LIMIT $2 OFFSET $3`,
+          [userId, limit, offset],
+        ),
+      ]);
+
+      return {
+        data: dataResult.rows,
+        total: countResult.rows[0].total,
+      };
+    },
+
     async deleteOwned(id, userId) {
       const { rows } = await db.query(
         `DELETE FROM readings

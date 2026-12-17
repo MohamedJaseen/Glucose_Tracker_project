@@ -119,9 +119,42 @@ export function createReadingService({ readingRepository, clock }) {
       }
     },
 
-    async list({ userId, date }) {
-      validateDate(date, clock, "date");
-      return readingRepository.listForDay(userId, date);
+    async list({ userId, date, page = 1, limit = 20 }) {
+      if (date !== undefined) {
+        validateDate(date, clock, "date");
+        return readingRepository.listForDay(userId, date);
+      }
+
+      if (!Number.isSafeInteger(page) || page < 1) {
+        throw new ValidationError(
+          "Page must be a positive whole number.",
+          "page",
+        );
+      }
+      if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+        throw new ValidationError("Limit must be between 1 and 100.", "limit");
+      }
+
+      const offset = (page - 1) * limit;
+      if (!Number.isSafeInteger(offset)) {
+        throw new ValidationError(
+          "Page must be a positive whole number.",
+          "page",
+        );
+      }
+
+      const { data, total } = await readingRepository.listPageForUser(userId, {
+        limit,
+        offset,
+      });
+
+      return {
+        data,
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      };
     },
   };
 }
