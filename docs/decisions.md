@@ -5,6 +5,8 @@
 - Keep HTTP request/response concerns in Express and centralize error envelopes; unexpected failures return a generic message while details stay in server logs.
 - Use same-origin development requests through the Vite `/api` proxy; no CORS middleware is configured.
 - Apply a conservative in-memory API rate limit and return rate-limit failures using the standard error envelope.
+- Use opaque PostgreSQL-backed sessions, patient-only registration, bcrypt password hashes, and an explicit application-origin allowlist for state-changing requests.
+- In production, require `APP_ORIGIN` to be configured and mark session cookies secure; local development allows the Vite origin at `http://localhost:5173`.
 - Keep dependencies wired through the single `src/container.js` composition root; avoid a dependency-injection framework.
 - Run PostgreSQL 17 in Docker Compose and create separate `sweety` and `sweety_test` databases.
 - "Today" is judged in `APP_TIMEZONE`.
