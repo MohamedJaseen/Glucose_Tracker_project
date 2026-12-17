@@ -5,6 +5,7 @@ const validEnvironment = {
   NODE_ENV: "test",
   DATABASE_URL: "postgres://user:pass@localhost:5432/sweety",
   TEST_DATABASE_URL: "postgres://user:pass@localhost:5432/sweety_test",
+  SESSION_SECRET: "test-session-secret-at-least-thirty-two-characters",
 };
 
 describe("parseEnv", () => {
