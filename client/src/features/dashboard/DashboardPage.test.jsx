@@ -11,6 +11,10 @@ import { MemoryRouter } from "react-router";
 import { DashboardPage } from "./DashboardPage.jsx";
 import { todayInAppTimezone } from "../../lib/date.js";
 
+vi.mock("../reports/TrendChart.jsx", () => ({
+  TrendChart: () => null,
+}));
+
 const user = { id: "user-1", name: "Patient", role: "patient" };
 const range = { from: "2026-10-15", to: "2026-10-15" };
 
@@ -31,6 +35,10 @@ function report(overrides = {}) {
     previousMonth: period(),
     ...overrides,
   };
+}
+
+function trend() {
+  return { month: todayInAppTimezone().slice(0, 7), readings: [] };
 }
 
 function jsonResponse(status, payload) {
@@ -75,6 +83,9 @@ describe("DashboardPage", () => {
         if (path.startsWith("/api/readings")) {
           return jsonResponse(200, { readings });
         }
+        if (path.startsWith("/api/reports/trend")) {
+          return jsonResponse(200, trend());
+        }
         if (path.startsWith("/api/reports")) {
           return jsonResponse(200, report());
         }
@@ -104,7 +115,7 @@ describe("DashboardPage", () => {
     expect(screen.getAllByText("No readings yet")).toHaveLength(3);
   });
 
-  it("saves a reading and invalidates the day and report queries", async () => {
+  it("TC-026 saves a reading and invalidates the day and report queries", async () => {
     let readings = [];
     let reportCalls = 0;
     const created = {
@@ -125,6 +136,9 @@ describe("DashboardPage", () => {
       }
       if (path.startsWith("/api/readings")) {
         return jsonResponse(200, { readings });
+      }
+      if (path.startsWith("/api/reports/trend")) {
+        return jsonResponse(200, trend());
       }
       if (path.startsWith("/api/reports")) {
         reportCalls += 1;
@@ -206,6 +220,9 @@ describe("DashboardPage", () => {
         if (path.startsWith("/api/readings")) {
           return jsonResponse(200, { readings: [] });
         }
+        if (path.startsWith("/api/reports/trend")) {
+          return jsonResponse(200, trend());
+        }
         if (path.startsWith("/api/reports")) {
           return jsonResponse(200, report());
         }
@@ -256,6 +273,9 @@ describe("DashboardPage", () => {
       }
       if (path.startsWith("/api/readings")) {
         return jsonResponse(200, { readings });
+      }
+      if (path.startsWith("/api/reports/trend")) {
+        return jsonResponse(200, trend());
       }
       if (path.startsWith("/api/reports")) {
         return jsonResponse(200, report());

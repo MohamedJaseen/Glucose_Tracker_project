@@ -98,11 +98,14 @@ with local-only placeholder values. Never commit `server/.env`.
 - `GET /api/health` — database-backed health check.
 - `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`,
   `GET /api/auth/me` — session-based authentication.
-- `GET /api/readings?date=YYYY-MM-DD`, `POST /api/readings`,
+- `GET /api/readings?date=YYYY-MM-DD` and paginated `GET /api/readings?page=1&limit=20`,
+  `POST /api/readings`,
   `PUT /api/readings/:id`, `DELETE /api/readings/:id` — authenticated,
   owner-scoped reading management.
 - `GET /api/reports?date=YYYY-MM-DD` — authenticated daily, month-to-date, and
   previous-month statistics.
+- `GET /api/reports/trend?month=YYYY-MM` — authenticated slot-level readings
+  used by the monthly trend chart.
 
 See [docs/api.md](./docs/api.md) for request/response details,
 [docs/rbac.md](./docs/rbac.md) for access rules, and

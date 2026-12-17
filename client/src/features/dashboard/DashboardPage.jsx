@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router";
 import { ApiError } from "../../api/httpClient.js";
 import { Alert } from "../../components/ui/Alert.jsx";
@@ -16,7 +16,13 @@ import {
 import { ReadingForm } from "../readings/ReadingForm.jsx";
 import { ReadingList } from "../readings/ReadingList.jsx";
 import { ReportCards } from "../reports/ReportCards.jsx";
-import { useReport } from "../reports/reportsHooks.js";
+import { useReport, useTrend } from "../reports/reportsHooks.js";
+
+const TrendChart = lazy(() =>
+  import("../reports/TrendChart.jsx").then((module) => ({
+    default: module.TrendChart,
+  })),
+);
 
 function isUnauthorized(error) {
   return error instanceof ApiError && error.code === "UNAUTHORIZED";
@@ -51,6 +57,7 @@ export function DashboardPage({ user }) {
   const [logoutError, setLogoutError] = useState(null);
   const readings = useReadings(date);
   const report = useReport(date);
+  const trend = useTrend(date.slice(0, 7));
   const create = useCreateReading();
   const update = useUpdateReading();
   const deletion = useDeleteReading();
@@ -59,7 +66,11 @@ export function DashboardPage({ user }) {
   const items = readings.data ?? [];
   const pending = create.isPending || update.isPending || readings.isPending;
 
-  if (isUnauthorized(readings.error) || isUnauthorized(report.error)) {
+  if (
+    isUnauthorized(readings.error) ||
+    isUnauthorized(report.error) ||
+    isUnauthorized(trend.error)
+  ) {
     return <Navigate to="/login" replace />;
   }
 
@@ -189,6 +200,9 @@ export function DashboardPage({ user }) {
               </div>
             </div>
             <ReportCards query={report} />
+            <Suspense fallback={<Spinner label="Loading reading trend" />}>
+              <TrendChart month={date.slice(0, 7)} query={trend} />
+            </Suspense>
           </section>
         </div>
       </main>

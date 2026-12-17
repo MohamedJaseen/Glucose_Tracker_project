@@ -11,7 +11,8 @@
     "@tanstack/react-query": "latest",
     "react": "latest",
     "react-dom": "latest",
-    "react-router": "latest"
+    "react-router": "latest",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "latest",

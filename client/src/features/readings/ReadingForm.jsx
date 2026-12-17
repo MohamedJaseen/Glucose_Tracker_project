@@ -18,16 +18,19 @@ export function ReadingForm({
   onClearError,
 }) {
   const [values, setValues] = useState(EMPTY_FORM);
+  const [clientValueError, setClientValueError] = useState(null);
 
   useEffect(() => {
+    setClientValueError(null);
     setValues(
       editingReading
         ? { slot: editingReading.slot, value: String(editingReading.value) }
         : EMPTY_FORM,
     );
-  }, [editingReading]);
+  }, [date, editingReading]);
 
   function updateField(event) {
+    setClientValueError(null);
     onClearError();
     setValues((current) => ({
       ...current,
@@ -37,7 +40,17 @@ export function ReadingForm({
 
   function handleSubmit(event) {
     event.preventDefault();
-    const value = values.value === "" ? undefined : Number(values.value);
+    if (values.value === "") {
+      setClientValueError("Please enter a glucose value.");
+      return;
+    }
+
+    const value = Number(values.value);
+    if (!Number.isInteger(value) || value < 40 || value > 600) {
+      setClientValueError("Value must be between 40 and 600 mg/dl.");
+      return;
+    }
+
     onSubmit({
       ...(editingReading ? { id: editingReading.id } : {}),
       reading_date: date,
@@ -96,16 +109,15 @@ export function ReadingForm({
           name="value"
           label="Glucose value"
           type="number"
-          min={40}
-          max={600}
-          step={1}
+          step="any"
+          aria-required="true"
           inputMode="numeric"
           placeholder="e.g. 105"
-          required
           value={values.value}
-          error={fieldError("value")}
+          error={fieldError("value") ?? clientValueError}
           onChange={updateField}
         />
+        <p className="field-hint">Whole numbers from 40 to 600 mg/dl.</p>
         <div className="form-actions">
           <Button type="submit" disabled={isPending || !values.slot}>
             {isPending
