@@ -7,6 +7,10 @@ import { createAuthService } from "./modules/auth/authService.js";
 import { createPasswordHasher } from "./modules/auth/passwordHasher.js";
 import { createUserRepository } from "./modules/auth/userRepository.js";
 import { createAuthRoutes } from "./modules/auth/routes.js";
+import { createClock } from "./infra/clock.js";
+import { createReadingRepository } from "./modules/readings/readingRepository.js";
+import { createReadingService } from "./modules/readings/readingService.js";
+import { createReadingRoutes } from "./modules/readings/routes.js";
 
 export function createContainer(config) {
   const db = createDb(config.databaseUrl);
@@ -35,12 +39,17 @@ export function createContainer(config) {
     cookieName,
     cookieOptions,
   });
+  const readingRepository = createReadingRepository({ db });
+  const clock = createClock({ timezone: config.appTimezone });
+  const readingService = createReadingService({ readingRepository, clock });
+  const readingsRoutes = createReadingRoutes({ readingService, authService });
   const app = createApp({
     db,
     config,
     logger,
     sessionMiddleware,
     authRoutes,
+    readingsRoutes,
   });
 
   return {

@@ -7,6 +7,8 @@
 - Apply a conservative in-memory API rate limit and return rate-limit failures using the standard error envelope.
 - Use opaque PostgreSQL-backed sessions, patient-only registration, bcrypt password hashes, and an explicit application-origin allowlist for state-changing requests.
 - In production, require `APP_ORIGIN` to be configured and mark session cookies secure; local development allows the Vite origin at `http://localhost:5173`.
+- Serialize reading create/update validation by user and date with a PostgreSQL transaction advisory lock; retain unique and check constraints as race-safety backstops.
+- Order daily readings using the product slot order, rather than lexical slot text order.
 - Keep dependencies wired through the single `src/container.js` composition root; avoid a dependency-injection framework.
 - Run PostgreSQL 17 in Docker Compose and create separate `sweety` and `sweety_test` databases.
 - "Today" is judged in `APP_TIMEZONE`.

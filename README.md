@@ -1,6 +1,6 @@
 # Sweety
 
-Sweety is a blood-glucose tracking application. The project currently includes its foundation and patient account authentication; glucose readings and reports are not implemented.
+Sweety is a blood-glucose tracking application. The project currently includes its foundation, patient account authentication, and daily glucose-reading management; reports are not implemented.
 
 ## Prerequisites
 
@@ -40,4 +40,4 @@ Run the API and web client together with `npm run dev`. The API listens on port 
 
 ## Notes
 
-Assumptions and future improvements will be recorded here as the project grows.
+Business rule identifiers and their test case mapping are documented in [docs/business-rules.md](./docs/business-rules.md).

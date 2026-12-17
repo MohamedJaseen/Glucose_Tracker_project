@@ -14,6 +14,7 @@ export function createApp({
   logger,
   sessionMiddleware,
   authRoutes,
+  readingsRoutes,
 }) {
   const app = express();
 
@@ -42,8 +43,10 @@ export function createApp({
   );
   app.use("/api", originCheck(config.appOrigin ?? "http://localhost:5173"));
   if (sessionMiddleware && authRoutes) {
-    app.use("/api/auth", sessionMiddleware, authRoutes);
+    app.use("/api", sessionMiddleware);
+    app.use("/api/auth", authRoutes);
   }
+  if (readingsRoutes) app.use("/api/readings", readingsRoutes);
   app.use("/api", createHealthRoutes({ db }));
   app.use(notFound);
   app.use(errorHandler);

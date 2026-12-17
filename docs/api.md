@@ -10,3 +10,16 @@ All responses use the standard `{ "error": { "code", "message", "field"? } }` en
 | `GET`  | `/api/auth/me`       | Returns the current authenticated user or `401`.                                                                               |
 
 Registration and login require an email and password. Passwords must be between 8 and 72 UTF-8 bytes. Registration also requires a name. Unknown email and incorrect password both return `401` with `Invalid email or password.`. Login and registration have a per-process limit of 10 requests per 15 minutes. State-changing requests must include an `Origin` matching `APP_ORIGIN`.
+
+## Readings
+
+Every reading endpoint requires an authenticated session. The server always takes the owner ID from the authenticated user; any client-provided `user_id` is ignored.
+
+| Method   | Path                            | Behavior                                                                                                      |
+| -------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `POST`   | `/api/readings`                 | Creates `{ "reading_date", "slot", "value" }`; returns `201 { "reading": ... }`.                              |
+| `PUT`    | `/api/readings/:id`             | Replaces the date, slot, and value of an owned reading; returns `200 { "reading": ... }`.                     |
+| `DELETE` | `/api/readings/:id`             | Deletes an owned reading; returns `204`.                                                                      |
+| `GET`    | `/api/readings?date=YYYY-MM-DD` | Lists that user's readings for the date, ordered morning fasting, after breakfast, after lunch, after dinner. |
+
+Dates must be real `YYYY-MM-DD` calendar dates and cannot be in the future in `APP_TIMEZONE`. Values must be whole numbers from 40 to 600 mg/dl inclusive. Each user may record at most one reading per slot and four readings per date. Updates exclude their own reading from the count and duplicate-slot checks. An ID that is missing or owned by another user returns `404 Reading not found.`.

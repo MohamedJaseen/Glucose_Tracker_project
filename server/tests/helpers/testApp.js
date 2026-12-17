@@ -8,6 +8,7 @@ export function testApp({ config = {} } = {}) {
       process.env.SESSION_SECRET ??
       "test-session-secret-at-least-thirty-two-characters",
     appOrigin: process.env.APP_ORIGIN ?? "http://localhost:5173",
+    appTimezone: process.env.APP_TIMEZONE ?? "Asia/Kolkata",
     nodeEnv: "test",
     bcryptCost: Number(process.env.BCRYPT_COST ?? 4),
     logLevel: "silent",
