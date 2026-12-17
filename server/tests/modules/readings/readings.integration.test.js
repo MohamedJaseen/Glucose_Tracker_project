@@ -50,7 +50,7 @@ describe.skipIf(!hasTestDatabase)("Readings API (PostgreSQL)", () => {
       });
   }
 
-  it("TC-RD-013 creates, lists in slot order, updates, and deletes owned readings", async () => {
+  it("TC-015 creates, lists in slot order, updates, and deletes owned readings", async () => {
     const { agent } = await createUser("patient@example.com");
     const laterSlot = await createReading(agent, {
       slot: "after_lunch",
@@ -91,7 +91,7 @@ describe.skipIf(!hasTestDatabase)("Readings API (PostgreSQL)", () => {
     ).toHaveLength(1);
   });
 
-  it("TC-RD-009 prevents one user from reading, editing, or deleting another user's reading", async () => {
+  it("TC-015 prevents one user from reading, editing, or deleting another user's reading", async () => {
     const owner = await createUser("owner@example.com");
     const other = await createUser("other@example.com");
     const created = await createReading(owner.agent, { value: 140 });
@@ -136,7 +136,7 @@ describe.skipIf(!hasTestDatabase)("Readings API (PostgreSQL)", () => {
     ).toHaveLength(1);
   });
 
-  it("TC-RD-011 allows exactly one of two concurrent duplicate submissions", async () => {
+  it("TC-017 allows exactly one of two concurrent duplicate submissions", async () => {
     const { agent } = await createUser("racer@example.com");
     const results = await Promise.all([
       createReading(agent),

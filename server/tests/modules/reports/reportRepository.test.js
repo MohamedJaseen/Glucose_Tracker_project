@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createReportRepository } from "../../../src/modules/reports/reportRepository.js";
 
 describe("ReportRepository", () => {
-  it("uses one parameterized database query for all periods and the daily readings", async () => {
+  it("TC-020 uses one parameterized database query for all periods and the daily readings", async () => {
     const db = {
       query: vi.fn().mockResolvedValue({
         rows: [

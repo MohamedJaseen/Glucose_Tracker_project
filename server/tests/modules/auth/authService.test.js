@@ -52,7 +52,7 @@ describe("AuthService", () => {
     expect(result).not.toHaveProperty("password_hash");
   });
 
-  it("does a dummy password comparison when the email is unknown", async () => {
+  it("TC-004 does a dummy password comparison when the email is unknown", async () => {
     const { service, passwordHasher } = createService();
 
     await expect(

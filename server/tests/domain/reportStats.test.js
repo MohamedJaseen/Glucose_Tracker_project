@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { normalizeStats } from "../../src/domain/reportStats.js";
 
 describe("normalizeStats", () => {
-  it("normalizes PostgreSQL numeric strings, including average, to numbers", () => {
+  it("TC-020 normalizes PostgreSQL numeric strings, including average, to numbers", () => {
     const stats = normalizeStats({
       count: 3,
       highest: 202,
@@ -19,7 +19,7 @@ describe("normalizeStats", () => {
     expect(typeof stats.average).toBe("number");
   });
 
-  it("returns null statistics for an empty period", () => {
+  it("TC-019 returns null statistics for an empty period", () => {
     expect(
       normalizeStats({
         count: "0",

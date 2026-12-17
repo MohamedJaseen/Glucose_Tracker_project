@@ -39,7 +39,7 @@ function createService({ stats, today = "2026-10-15" } = {}) {
 }
 
 describe("ReportService", () => {
-  it("defaults the date from Clock and requests all three ranges once for that user", async () => {
+  it("TC-019 defaults the date from Clock and requests all three ranges once for that user", async () => {
     const { service, reportRepository, clock } = createService();
     const report = await service.getReport({ userId });
 
@@ -83,7 +83,7 @@ describe("ReportService", () => {
     });
   });
 
-  it("rejects malformed dates with a 400 validation error", async () => {
+  it("TC-019 rejects malformed dates with a 400 validation error", async () => {
     const { service, reportRepository } = createService();
 
     await expect(
@@ -96,7 +96,7 @@ describe("ReportService", () => {
     expect(reportRepository.getPeriodStats).not.toHaveBeenCalled();
   });
 
-  it("rejects future dates with the requested message", async () => {
+  it("TC-019 rejects future dates with the requested message", async () => {
     const { service, reportRepository } = createService({
       today: "2026-10-15",
     });

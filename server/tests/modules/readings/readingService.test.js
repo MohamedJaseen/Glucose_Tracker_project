@@ -39,7 +39,7 @@ function createFixture({
 }
 
 describe("ReadingService validation", () => {
-  it("TC-RD-001 reports a missing value before validating other fields", async () => {
+  it("TC-010 reports a missing value before validating other fields", async () => {
     const { service, readingRepository } = createFixture();
 
     await expect(
@@ -53,7 +53,7 @@ describe("ReadingService validation", () => {
   });
 
   it.each([39, 601, 110.5, "110"])(
-    "TC-RD-002/003 rejects value %s with the whole-number range message",
+    "TC-011 rejects value %s with the whole-number range message",
     async (value) => {
       const { service } = createFixture();
 
@@ -67,7 +67,7 @@ describe("ReadingService validation", () => {
     },
   );
 
-  it.each([40, 600])("TC-RD-002 accepts boundary value %s", async (value) => {
+  it.each([40, 600])("TC-011 accepts boundary value %s", async (value) => {
     const { service, transactionRepository } = createFixture();
 
     await service.create({ ...validInput, value });
@@ -75,7 +75,7 @@ describe("ReadingService validation", () => {
     expect(transactionRepository.create).toHaveBeenCalledWith({ value });
   });
 
-  it("TC-RD-004/008 rejects malformed dates and invalid slots", async () => {
+  it("TC-012 rejects malformed dates and invalid slots", async () => {
     const { service } = createFixture();
 
     await expect(
@@ -94,7 +94,7 @@ describe("ReadingService validation", () => {
     });
   });
 
-  it("TC-RD-004 compares date strings to Clock.today and rejects future dates", async () => {
+  it("TC-012 compares date strings to Clock.today and rejects future dates", async () => {
     const { service, clock, readingRepository } = createFixture({
       today: "2025-01-15",
     });
@@ -110,7 +110,7 @@ describe("ReadingService validation", () => {
     expect(readingRepository.withDayLock).not.toHaveBeenCalled();
   });
 
-  it("TC-RD-012 checks an invalid value before a future date", async () => {
+  it("TC-012 checks an invalid value before a future date", async () => {
     const { service, readingRepository } = createFixture();
 
     await expect(
@@ -127,7 +127,7 @@ describe("ReadingService validation", () => {
     expect(readingRepository.withDayLock).not.toHaveBeenCalled();
   });
 
-  it("TC-RD-005 checks the daily limit before a duplicate slot", async () => {
+  it("TC-013 checks the daily limit before a duplicate slot", async () => {
     const { service, transactionRepository } = createFixture({
       count: 4,
       hasSlot: true,
@@ -142,7 +142,7 @@ describe("ReadingService validation", () => {
     expect(transactionRepository.hasSlot).not.toHaveBeenCalled();
   });
 
-  it("TC-RD-006 returns a 409 duplicate conflict with the correct article and label", async () => {
+  it("TC-014 returns a 409 duplicate conflict with the correct article and label", async () => {
     const { service } = createFixture({ count: 1, hasSlot: true });
 
     await expect(service.create(validInput)).rejects.toMatchObject({
@@ -152,7 +152,7 @@ describe("ReadingService validation", () => {
     });
   });
 
-  it("TC-RD-006 uses the correct article for a Morning fasting duplicate", async () => {
+  it("TC-014 uses the correct article for a Morning fasting duplicate", async () => {
     const { service } = createFixture({ count: 1, hasSlot: true });
 
     await expect(
@@ -164,7 +164,7 @@ describe("ReadingService validation", () => {
     });
   });
 
-  it("TC-RD-010 excludes the updated reading from both target-day checks", async () => {
+  it("TC-016 excludes the updated reading from both target-day checks", async () => {
     const { service, transactionRepository, readingRepository } = createFixture(
       { count: 3, hasSlot: false },
     );
@@ -179,7 +179,7 @@ describe("ReadingService validation", () => {
     expect(transactionRepository.hasSlot).toHaveBeenCalledWith(readingId);
   });
 
-  it("TC-RD-009 uses a 404 for an update when the owned row does not exist", async () => {
+  it("TC-015 uses a 404 for an update when the owned row does not exist", async () => {
     const { service, transactionRepository } = createFixture({
       existing: null,
     });

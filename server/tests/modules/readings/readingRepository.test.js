@@ -22,7 +22,7 @@ function createRepository(insertError) {
 }
 
 describe("ReadingRepository constraint mapping", () => {
-  it("TC-RD-007 maps unique violations to the duplicate-slot conflict", async () => {
+  it("TC-014 maps unique violations to the duplicate-slot conflict", async () => {
     const repository = createRepository({ code: "23505" });
 
     await expect(
@@ -36,7 +36,7 @@ describe("ReadingRepository constraint mapping", () => {
     });
   });
 
-  it("TC-RD-002 maps check violations to the glucose range error", async () => {
+  it("TC-011 maps check violations to the glucose range error", async () => {
     const repository = createRepository({ code: "23514" });
 
     await expect(

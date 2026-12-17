@@ -54,7 +54,7 @@ describe.skipIf(!hasTestDatabase)("Reports API (PostgreSQL)", () => {
     return response.body.user.id;
   }
 
-  it("calculates every period statistic for 15 October 2026", async () => {
+  it("TC-018 calculates every period statistic for 15 October 2026", async () => {
     const agent = await createUser("report-owner@example.com");
     const userId = await userIdFor(agent);
 
@@ -101,7 +101,7 @@ describe.skipIf(!hasTestDatabase)("Reports API (PostgreSQL)", () => {
     });
   });
 
-  it("defaults to Clock.today and returns empty stats for empty periods", async () => {
+  it("TC-019 defaults to Clock.today and returns empty stats for empty periods", async () => {
     const agent = await createUser("empty-report@example.com");
     const today = createClock({
       timezone: process.env.APP_TIMEZONE ?? "Asia/Kolkata",
@@ -138,7 +138,7 @@ describe.skipIf(!hasTestDatabase)("Reports API (PostgreSQL)", () => {
     });
   });
 
-  it("isolates report aggregates between users", async () => {
+  it("TC-020 isolates report aggregates between users", async () => {
     const owner = await createUser("first-report@example.com");
     const other = await createUser("second-report@example.com");
     await seedReading(

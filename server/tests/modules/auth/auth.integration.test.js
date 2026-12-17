@@ -33,7 +33,7 @@ describe.skipIf(!hasTestDatabase)("Authentication API (PostgreSQL)", () => {
       });
   }
 
-  it("returns 409 for a duplicate email", async () => {
+  it("TC-002 returns 409 for a duplicate email", async () => {
     const agent = request.agent(container.app);
     expect((await register(agent)).status).toBe(201);
     const duplicate = await register(agent, { name: "Another Patient" });
@@ -42,7 +42,7 @@ describe.skipIf(!hasTestDatabase)("Authentication API (PostgreSQL)", () => {
     expect(duplicate.body.error.code).toBe("CONFLICT");
   });
 
-  it("stores a password hash and never returns it", async () => {
+  it("TC-003 stores a password hash and never returns it", async () => {
     const response = await register(request.agent(container.app));
     const { rows } = await container.db.query(
       "SELECT password_hash FROM users WHERE email = $1",
@@ -55,7 +55,7 @@ describe.skipIf(!hasTestDatabase)("Authentication API (PostgreSQL)", () => {
     expect(rows[0].password_hash).toMatch(/^\$2[aby]\$/);
   });
 
-  it("returns identical responses for an unknown email and a wrong password", async () => {
+  it("TC-004 returns identical responses for an unknown email and a wrong password", async () => {
     await register(request.agent(container.app));
     const unknown = await request(container.app)
       .post("/api/auth/login")
@@ -71,7 +71,7 @@ describe.skipIf(!hasTestDatabase)("Authentication API (PostgreSQL)", () => {
     expect(unknown.body.error.message).toBe("Invalid email or password.");
   });
 
-  it("ignores a role supplied at registration", async () => {
+  it("TC-001 ignores a role supplied at registration", async () => {
     const response = await register(request.agent(container.app), {
       role: "doctor",
     });
@@ -80,7 +80,7 @@ describe.skipIf(!hasTestDatabase)("Authentication API (PostgreSQL)", () => {
     expect(response.body.user.role).toBe("patient");
   });
 
-  it("enforces password length in UTF-8 bytes", async () => {
+  it("TC-009 enforces password length in UTF-8 bytes", async () => {
     const agent = request.agent(container.app);
     const tooShort = await register(agent, { password: "1234567" });
     const tooLong = await register(agent, { password: `${"😀".repeat(18)}a` });
@@ -91,7 +91,7 @@ describe.skipIf(!hasTestDatabase)("Authentication API (PostgreSQL)", () => {
     expect(tooLong.body.error.field).toBe("password");
   });
 
-  it("destroys the session on logout", async () => {
+  it("TC-005/006 checks session cookie flags and destroys the session on logout", async () => {
     const agent = request.agent(container.app);
     await register(agent);
     const login = await agent
@@ -109,14 +109,14 @@ describe.skipIf(!hasTestDatabase)("Authentication API (PostgreSQL)", () => {
     expect((await agent.get("/api/auth/me")).status).toBe(401);
   });
 
-  it("rejects access to the protected endpoint without a session", async () => {
+  it("TC-007 rejects access to the protected endpoint without a session", async () => {
     const response = await request(container.app).get("/api/auth/me");
 
     expect(response.status).toBe(401);
     expect(response.body.error.code).toBe("UNAUTHORIZED");
   });
 
-  it("rejects state-changing requests from an untrusted origin", async () => {
+  it("TC-008 rejects state-changing requests from an untrusted origin", async () => {
     const response = await request(container.app)
       .post("/api/auth/register")
       .set("Origin", "https://attacker.example")
