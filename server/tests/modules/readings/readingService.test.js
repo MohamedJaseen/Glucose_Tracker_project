@@ -15,6 +15,7 @@ function createFixture({
   hasSlot = false,
   existing = { id: readingId },
   today = "2025-01-15",
+  onChange = vi.fn(),
 } = {}) {
   const transactionRepository = {
     countForDay: vi.fn().mockResolvedValue(count),
@@ -32,14 +33,28 @@ function createFixture({
   const clock = { today: vi.fn(() => today) };
 
   return {
-    service: createReadingService({ readingRepository, clock }),
+    service: createReadingService({ readingRepository, clock, onChange }),
     readingRepository,
     transactionRepository,
     clock,
+    onChange,
   };
 }
 
 describe("ReadingService validation", () => {
+  it("invalidates the user's report cache after create, update, and delete", async () => {
+    const { service, onChange } = createFixture();
+
+    await service.create(validInput);
+    await service.update({ ...validInput, id: readingId });
+    await service.delete({ id: readingId, userId });
+
+    expect(onChange).toHaveBeenCalledTimes(3);
+    expect(onChange).toHaveBeenNthCalledWith(1, userId);
+    expect(onChange).toHaveBeenNthCalledWith(2, userId);
+    expect(onChange).toHaveBeenNthCalledWith(3, userId);
+  });
+
   it("TC-010 reports a missing value before validating other fields", async () => {
     const { service, readingRepository } = createFixture();
 

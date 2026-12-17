@@ -13,7 +13,10 @@ import { createReadingService } from "./modules/readings/readingService.js";
 import { createReadingRoutes } from "./modules/readings/routes.js";
 import { createReportRepository } from "./modules/reports/reportRepository.js";
 import { createReportService } from "./modules/reports/reportService.js";
+import { createCachedReportService } from "./modules/reports/cachedReportService.js";
 import { createReportRoutes } from "./modules/reports/routes.js";
+import { NullReportCache } from "./infra/nullReportCache.js";
+import { RedisReportCache } from "./infra/redisReportCache.js";
 
 export function createContainer(config) {
   const db = createDb(config.databaseUrl);
@@ -42,13 +45,33 @@ export function createContainer(config) {
     cookieName,
     cookieOptions,
   });
-  const readingRepository = createReadingRepository({ db });
+  const reportCache = config.redisUrl
+    ? new RedisReportCache({
+        url: config.redisUrl,
+        ttlSeconds: config.reportCacheTtlSeconds,
+        logger,
+      })
+    : new NullReportCache();
   const clock = createClock({ timezone: config.appTimezone });
-  const readingService = createReadingService({ readingRepository, clock });
-  const readingsRoutes = createReadingRoutes({ readingService, authService });
   const reportRepository = createReportRepository({ db });
   const reportService = createReportService({ reportRepository, clock });
-  const reportsRoutes = createReportRoutes({ reportService, authService });
+  const cachedReportService = createCachedReportService({
+    reportService,
+    reportCache,
+    clock,
+    logger,
+  });
+  const readingRepository = createReadingRepository({ db });
+  const readingService = createReadingService({
+    readingRepository,
+    clock,
+    onChange: (userId) => cachedReportService.onReadingChange(userId),
+  });
+  const readingsRoutes = createReadingRoutes({ readingService, authService });
+  const reportsRoutes = createReportRoutes({
+    reportService: cachedReportService,
+    authService,
+  });
   const app = createApp({
     db,
     config,
@@ -64,7 +87,11 @@ export function createContainer(config) {
     db,
     logger,
     close() {
-      return Promise.all([sessionStore.close(), db.close()]);
+      return Promise.all([
+        sessionStore.close(),
+        db.close(),
+        reportCache.close(),
+      ]);
     },
   };
 }

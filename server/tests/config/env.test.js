@@ -47,4 +47,34 @@ describe("parseEnv", () => {
       expect(error.message).not.toContain("not-a-database-url-secret");
     }
   });
+
+  it("parses optional Redis cache configuration and its default TTL", () => {
+    expect(parseEnv(validEnvironment)).toMatchObject({
+      reportCacheTtlSeconds: 300,
+      redisUrl: undefined,
+    });
+
+    expect(
+      parseEnv({
+        ...validEnvironment,
+        REDIS_URL: "redis://cache:6379",
+        REPORT_CACHE_TTL_SECONDS: "120",
+      }),
+    ).toMatchObject({
+      redisUrl: "redis://cache:6379",
+      reportCacheTtlSeconds: 120,
+    });
+  });
+
+  it("rejects invalid Redis URLs and cache TTL values", () => {
+    expect(() =>
+      parseEnv({
+        ...validEnvironment,
+        REDIS_URL: "postgres://localhost/cache",
+      }),
+    ).toThrow(/REDIS_URL/);
+    expect(() =>
+      parseEnv({ ...validEnvironment, REPORT_CACHE_TTL_SECONDS: "0" }),
+    ).toThrow(/REPORT_CACHE_TTL_SECONDS/);
+  });
 });

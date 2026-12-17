@@ -7,6 +7,10 @@ flowchart LR
   Controller --> Service[Service]
   Service --> Repository[Repository]
   Repository --> PostgreSQL[(PostgreSQL)]
+  ReportDecorator[Cached report service] -->|cache miss| ReportService[Report service]
+  ReportDecorator --> ReportCache[ReportCache port]
+  ReportCache --> Redis[(Redis)]
+  ReportCache -. unavailable .-> ReportService
 ```
 
 Feature APIs follow the layered flow shown above.
@@ -32,3 +36,9 @@ Compose waits for PostgreSQL health before migrations, for migration success
 before starting the API, and for API health before starting Nginx. The local
 Compose stack runs in development mode so session cookies work over HTTP on
 localhost.
+
+The reports decorator caches report responses per user and report date using
+versioned Redis keys with a TTL. Successful reading mutations increment the
+user's report version. Redis failures are logged and bypassed in favor of the
+report service/database; local deployments without `REDIS_URL` use the null
+cache implementation.

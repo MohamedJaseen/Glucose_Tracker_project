@@ -19,8 +19,10 @@ docker compose up --build
 
 Open [http://localhost:8080](http://localhost:8080). PostgreSQL starts first,
 the one-shot migration service waits for its health check, and the API and
-Nginx client wait for their dependencies to be healthy. Nginx serves the React
-app and proxies `/api` to the API so session cookies remain same-origin.
+Nginx client wait for their dependencies. Redis is used for report caching;
+when it is unavailable, the API logs a warning and reads reports from
+PostgreSQL. Nginx serves React and proxies `/api` to the API so session cookies
+remain same-origin.
 
 Compose reads its default settings from `server/.env.example`; an optional
 `server/.env` overrides application settings. Compose keeps `NODE_ENV` in
@@ -106,18 +108,20 @@ Without it, those integration cases are skipped while unit tests still run.
 
 ## Environment
 
-| Variable            | Required   | Default                 | Description                                                             |
-| ------------------- | ---------- | ----------------------- | ----------------------------------------------------------------------- |
-| `NODE_ENV`          | No         | `development`           | Runtime environment (`development`, `test`, or `production`).           |
-| `PORT`              | No         | `5000`                  | API listening port.                                                     |
-| `DATABASE_URL`      | Yes        | —                       | PostgreSQL application database URL.                                    |
-| `TEST_DATABASE_URL` | Yes        | —                       | PostgreSQL test database URL.                                           |
-| `SESSION_SECRET`    | Yes        | —                       | Session signing secret; at least 32 characters in production.           |
-| `APP_ORIGIN`        | Production | `http://localhost:5173` | Allowed Origin for state-changing API requests; required in production. |
-| `APP_TIMEZONE`      | No         | `Asia/Kolkata`          | Timezone used to determine today and report dates.                      |
-| `VITE_APP_TIMEZONE` | No         | `Asia/Kolkata`          | Client date-picker timezone; keep aligned with `APP_TIMEZONE`.          |
-| `LOG_LEVEL`         | No         | `info`                  | Pino log level.                                                         |
-| `BCRYPT_COST`       | No         | `12`                    | bcrypt work factor (use `4` for tests).                                 |
+| Variable                   | Required   | Default                 | Description                                                             |
+| -------------------------- | ---------- | ----------------------- | ----------------------------------------------------------------------- |
+| `NODE_ENV`                 | No         | `development`           | Runtime environment (`development`, `test`, or `production`).           |
+| `PORT`                     | No         | `5000`                  | API listening port.                                                     |
+| `DATABASE_URL`             | Yes        | —                       | PostgreSQL application database URL.                                    |
+| `TEST_DATABASE_URL`        | Yes        | —                       | PostgreSQL test database URL.                                           |
+| `SESSION_SECRET`           | Yes        | —                       | Session signing secret; at least 32 characters in production.           |
+| `REDIS_URL`                | No         | unset                   | Redis cache connection URL.                                             |
+| `REPORT_CACHE_TTL_SECONDS` | No         | `300`                   | Report cache entry lifetime; version counters do not expire.            |
+| `APP_ORIGIN`               | Production | `http://localhost:5173` | Allowed Origin for state-changing API requests; required in production. |
+| `APP_TIMEZONE`             | No         | `Asia/Kolkata`          | Timezone used to determine today and report dates.                      |
+| `VITE_APP_TIMEZONE`        | No         | `Asia/Kolkata`          | Client date-picker timezone; keep aligned with `APP_TIMEZONE`.          |
+| `LOG_LEVEL`                | No         | `info`                  | Pino log level.                                                         |
+| `BCRYPT_COST`              | No         | `12`                    | bcrypt work factor (use `4` for tests).                                 |
 
 `server/.env.example` contains every application and client environment variable
 with local-only placeholder values. Compose reads it directly and optionally

@@ -23,6 +23,7 @@
     "pg": "latest",
     "pino": "latest",
     "pino-http": "latest",
+    "redis": "^6.4.0",
     "zod": "latest"
   },
   "devDependencies": {

@@ -52,12 +52,16 @@ function validateReadingInput({ value, reading_date, slot }, clock) {
   validateSlot(slot);
 }
 
-export function createReadingService({ readingRepository, clock }) {
+export function createReadingService({
+  readingRepository,
+  clock,
+  onChange = async () => {},
+}) {
   return {
     async create({ userId, reading_date, slot, value }) {
       validateReadingInput({ reading_date, slot, value }, clock);
 
-      return readingRepository.withDayLock(
+      const reading = await readingRepository.withDayLock(
         { userId, reading_date, slot },
         async (transactionRepository) => {
           const count = await transactionRepository.countForDay();
@@ -78,12 +82,14 @@ export function createReadingService({ readingRepository, clock }) {
           return transactionRepository.create({ value });
         },
       );
+      await onChange(userId);
+      return reading;
     },
 
     async update({ id, userId, reading_date, slot, value }) {
       validateReadingInput({ reading_date, slot, value }, clock);
 
-      return readingRepository.withDayLock(
+      const reading = await readingRepository.withDayLock(
         { userId, reading_date, slot },
         async (transactionRepository) => {
           const existing = await transactionRepository.findOwnedForUpdate(id);
@@ -111,12 +117,15 @@ export function createReadingService({ readingRepository, clock }) {
           return reading;
         },
       );
+      await onChange(userId);
+      return reading;
     },
 
     async delete({ id, userId }) {
       if (!(await readingRepository.deleteOwned(id, userId))) {
         throw new NotFoundError("Reading not found.");
       }
+      await onChange(userId);
     },
 
     async list({ userId, date, page = 1, limit = 20 }) {

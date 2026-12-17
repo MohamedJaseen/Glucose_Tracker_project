@@ -11,6 +11,17 @@ const databaseUrl = z.string().refine(
   { message: "must be a valid PostgreSQL connection URL" },
 );
 
+const redisUrl = z.string().refine(
+  (value) => {
+    try {
+      return ["redis:", "rediss:"].includes(new URL(value).protocol);
+    } catch {
+      return false;
+    }
+  },
+  { message: "must be a valid Redis connection URL" },
+);
+
 const envSchema = z
   .object({
     NODE_ENV: z
@@ -20,6 +31,8 @@ const envSchema = z
     DATABASE_URL: databaseUrl,
     TEST_DATABASE_URL: databaseUrl,
     SESSION_SECRET: z.string().min(1),
+    REDIS_URL: redisUrl.optional(),
+    REPORT_CACHE_TTL_SECONDS: z.coerce.number().int().min(1).default(300),
     APP_ORIGIN: z.string().url().optional(),
     APP_TIMEZONE: z.string().default("Asia/Kolkata"),
     LOG_LEVEL: z
@@ -74,6 +87,8 @@ export function parseEnv(environment) {
     databaseUrl: result.data.DATABASE_URL,
     testDatabaseUrl: result.data.TEST_DATABASE_URL,
     sessionSecret: result.data.SESSION_SECRET,
+    redisUrl: result.data.REDIS_URL,
+    reportCacheTtlSeconds: result.data.REPORT_CACHE_TTL_SECONDS,
     appOrigin: result.data.APP_ORIGIN ?? "http://localhost:5173",
     appTimezone: result.data.APP_TIMEZONE,
     logLevel: result.data.LOG_LEVEL,
