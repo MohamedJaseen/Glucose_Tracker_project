@@ -6,12 +6,17 @@
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
     "migrate": "node --import dotenv/config ../node_modules/node-pg-migrate/bin/node-pg-migrate.js -m db/migrations up",
+    "migrate:test": "node --import dotenv/config ../node_modules/node-pg-migrate/bin/node-pg-migrate.js -d TEST_DATABASE_URL -m db/migrations up",
+    "pretest": "node tests/prepareTestDb.js",
     "test": "vitest run"
   },
   "dependencies": {
+    "bcrypt": "^6.0.0",
+    "connect-pg-simple": "^10.0.0",
     "dotenv": "latest",
     "express": "latest",
     "express-rate-limit": "latest",
+    "express-session": "^1.19.0",
     "helmet": "latest",
     "node-pg-migrate": "latest",
     "pg": "latest",
