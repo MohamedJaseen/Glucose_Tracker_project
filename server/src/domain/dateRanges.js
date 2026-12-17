@@ -24,10 +24,33 @@ export function isValidDateString(date) {
   );
 }
 
+export function isValidMonthString(month) {
+  return (
+    typeof month === "string" &&
+    /^\d{4}-\d{2}$/.test(month) &&
+    isValidDateString(`${month}-01`)
+  );
+}
+
 function assertDateString(date) {
   if (!isValidDateString(date)) {
     throw new RangeError("Date must be a valid YYYY-MM-DD string.");
   }
+}
+
+export function monthRange(month) {
+  if (!isValidMonthString(month)) {
+    throw new RangeError("Month must be a valid YYYY-MM string.");
+  }
+
+  const year = Number(month.slice(0, 4));
+  const monthNumber = Number(month.slice(5, 7));
+  const lastDay = daysInMonth(year, monthNumber);
+
+  return {
+    from: `${month}-01`,
+    to: `${month}-${String(lastDay).padStart(2, "0")}`,
+  };
 }
 
 export function daily(date) {

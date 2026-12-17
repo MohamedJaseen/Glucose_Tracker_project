@@ -2,6 +2,32 @@ import { describe, expect, it, vi } from "vitest";
 import { createReportRepository } from "../../../src/modules/reports/reportRepository.js";
 
 describe("ReportRepository", () => {
+  it("queries a user's trend readings within the selected month", async () => {
+    const db = {
+      query: vi.fn().mockResolvedValue({
+        rows: [{ reading_date: "2026-10-01", slot: "after_lunch", value: 140 }],
+      }),
+    };
+    const repository = createReportRepository({ db });
+    const userId = "70bb4b92-a59e-4e31-b194-a370355ed3fc";
+
+    await expect(
+      repository.getTrend({
+        userId,
+        from: "2026-10-01",
+        to: "2026-10-31",
+      }),
+    ).resolves.toEqual([
+      { reading_date: "2026-10-01", slot: "after_lunch", value: 140 },
+    ]);
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringContaining(
+        "WHERE user_id = $1 AND reading_date BETWEEN $2 AND $3",
+      ),
+      [userId, "2026-10-01", "2026-10-31", expect.any(Array)],
+    );
+  });
+
   it("TC-020 uses one parameterized database query for all periods and the daily readings", async () => {
     const db = {
       query: vi.fn().mockResolvedValue({

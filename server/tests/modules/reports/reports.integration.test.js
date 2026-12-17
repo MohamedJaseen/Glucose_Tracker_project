@@ -170,4 +170,47 @@ describe.skipIf(!hasTestDatabase)("Reports API (PostgreSQL)", () => {
       average: 600,
     });
   });
+
+  it("TC-022 returns only the authenticated user's readings for the selected trend month", async () => {
+    const owner = await createUser("trend-owner@example.com");
+    const other = await createUser("trend-other@example.com");
+    await seedReading(
+      await userIdFor(owner),
+      "2026-10-01",
+      "morning_fasting",
+      100,
+    );
+    await seedReading(await userIdFor(owner), "2026-10-15", "after_lunch", 145);
+    await seedReading(
+      await userIdFor(owner),
+      "2026-11-01",
+      "after_dinner",
+      160,
+    );
+    await seedReading(
+      await userIdFor(other),
+      "2026-10-15",
+      "morning_fasting",
+      600,
+    );
+
+    const response = await owner.get("/api/reports/trend?month=2026-10");
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({
+      month: "2026-10",
+      readings: [
+        {
+          date: "2026-10-01",
+          slot: "Morning fasting",
+          value: 100,
+        },
+        {
+          date: "2026-10-15",
+          slot: "After lunch",
+          value: 145,
+        },
+      ],
+    });
+  });
 });

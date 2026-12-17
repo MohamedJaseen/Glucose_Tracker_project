@@ -5,6 +5,13 @@ const userId = "70bb4b92-a59e-4e31-b194-a370355ed3fc";
 
 function createService({ stats, today = "2026-10-15" } = {}) {
   const reportRepository = {
+    getTrend: vi.fn().mockResolvedValue([
+      {
+        reading_date: "2026-10-01",
+        slot: "morning_fasting",
+        value: "105",
+      },
+    ]),
     getPeriodStats: vi.fn().mockResolvedValue(
       stats ?? {
         daily_count: 2,
@@ -39,6 +46,47 @@ function createService({ stats, today = "2026-10-15" } = {}) {
 }
 
 describe("ReportService", () => {
+  it("returns slot-labeled trend readings for the requested month", async () => {
+    const { service, reportRepository } = createService();
+
+    await expect(
+      service.getTrend({ userId, month: "2026-10" }),
+    ).resolves.toEqual({
+      month: "2026-10",
+      readings: [
+        {
+          date: "2026-10-01",
+          slot: "Morning fasting",
+          value: 105,
+        },
+      ],
+    });
+    expect(reportRepository.getTrend).toHaveBeenCalledWith({
+      userId,
+      from: "2026-10-01",
+      to: "2026-10-31",
+    });
+  });
+
+  it("defaults trend month from Clock.today and rejects invalid months", async () => {
+    const { service, clock, reportRepository } = createService();
+
+    await service.getTrend({ userId });
+    expect(clock.today).toHaveBeenCalledOnce();
+    expect(reportRepository.getTrend).toHaveBeenCalledWith({
+      userId,
+      from: "2026-10-01",
+      to: "2026-10-31",
+    });
+    await expect(
+      service.getTrend({ userId, month: "2026-13" }),
+    ).rejects.toMatchObject({
+      status: 400,
+      message: "Month must be a valid YYYY-MM month.",
+      field: "month",
+    });
+  });
+
   it("TC-019 defaults the date from Clock and requests all three ranges once for that user", async () => {
     const { service, reportRepository, clock } = createService();
     const report = await service.getReport({ userId });

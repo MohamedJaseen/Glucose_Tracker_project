@@ -2,11 +2,30 @@ import { describe, expect, it } from "vitest";
 import {
   daily,
   isValidDateString,
+  isValidMonthString,
+  monthRange,
   monthToDate,
   previousMonth,
 } from "../../src/domain/dateRanges.js";
 
 describe("dateRanges", () => {
+  it.each([
+    ["2024-02", { from: "2024-02-01", to: "2024-02-29" }],
+    ["2025-02", { from: "2025-02-01", to: "2025-02-28" }],
+    ["2026-10", { from: "2026-10-01", to: "2026-10-31" }],
+  ])("returns whole-month boundaries for %s", (month, expected) => {
+    expect(isValidMonthString(month)).toBe(true);
+    expect(monthRange(month)).toEqual(expected);
+  });
+
+  it.each(["2026-13", "2026-00", "26-10", "2026/10"])(
+    "rejects an invalid month: %s",
+    (month) => {
+      expect(isValidMonthString(month)).toBe(false);
+      expect(() => monthRange(month)).toThrow(RangeError);
+    },
+  );
+
   it("builds a one-day range", () => {
     expect(daily("2026-10-15")).toEqual({
       from: "2026-10-15",
