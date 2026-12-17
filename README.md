@@ -1,46 +1,132 @@
 # Sweety
 
-Sweety is a blood-glucose tracking application. The project currently includes its foundation, patient account authentication, daily glucose-reading management, and date-based reports.
+Sweety is a blood-glucose tracker built with React, Express, and PostgreSQL.
+Patients can securely manage daily readings and view daily, month-to-date, and
+previous-month summaries.
 
 ## Prerequisites
 
 - Node.js 22 or newer and npm
-- Docker Compose
+- Docker with Docker Compose
 
-## Setup
+## Install and configure
 
-1. Copy `server/.env.example` to `server/.env` and adjust local values if needed.
-2. Start PostgreSQL with `docker compose up -d`.
-3. Install dependencies with `npm ci`.
-4. Apply migrations with `npm run migrate -w server`.
+1. Copy `server/.env.example` to `server/.env` and adjust local values if
+   needed. In PowerShell:
+
+   ```powershell
+   Copy-Item server\.env.example server\.env
+   ```
+
+2. Install workspace dependencies:
+
+   ```sh
+   npm ci
+   ```
+
+3. Start PostgreSQL and wait for its health check:
+
+   ```sh
+   docker compose up -d
+   ```
+
+   Compose initializes both `sweety` and `sweety_test` databases.
+
+4. Apply migrations and load repeatable demo data:
+
+   ```sh
+   npm run migrate -w server
+   npm run seed -w server
+   ```
+
+   The seed script creates or refreshes `demo@sweety.test` and ensures readings
+   exist for every day of the previous month, plus a varied recent period.
 
 ## Run
 
-Run the API and web client together with `npm run dev`. The API listens on port 5000 and the client on port 5173. The web client proxies `/api` requests to the API, keeping browser requests same-origin.
+Start the API and client together:
 
-Open `/register` to create a patient account, then `/login` to sign in. The authenticated dashboard at `/dashboard` lets patients manage readings for a selected day and view daily, month-to-date, and previous-month summaries.
+```sh
+npm run dev
+```
 
-## Test
+The API listens on `http://localhost:5000`; the Vite client listens on
+`http://localhost:5173` and proxies `/api` requests to the API, keeping browser
+requests same-origin. To run them separately, use `npm run dev -w server` and
+`npm run dev -w client` in separate terminals. Open `/login` and use the local
+demo credentials:
 
-- `npm test` prepares the test database when `TEST_DATABASE_URL` is configured, then runs server and client tests. PostgreSQL-backed integration tests are skipped if it is not configured.
-- `npm run lint` checks JavaScript.
-- `npm run build` creates the client production bundle.
+- Email: `demo@sweety.test`
+- Password: `SweetyDemo2026!`
+
+These are public local-development credentials; do not use them in production.
+You can also register a patient account at `/register`.
+
+## Tests and checks
+
+```sh
+npm test
+npm run lint
+npm run format:check
+npm run build
+```
+
+Server integration tests use `TEST_DATABASE_URL`; when configured, the test
+preparation step migrates the test database and PostgreSQL-backed cases run.
+Without it, those integration cases are skipped while unit tests still run.
 
 ## Environment
 
-| Variable            | Required   | Default                 | Description                                                   |
-| ------------------- | ---------- | ----------------------- | ------------------------------------------------------------- |
-| `NODE_ENV`          | No         | `development`           | Runtime environment                                           |
-| `PORT`              | No         | `5000`                  | API listening port                                            |
-| `DATABASE_URL`      | Yes        | —                       | PostgreSQL application database URL                           |
-| `TEST_DATABASE_URL` | Yes        | —                       | PostgreSQL test database URL                                  |
-| `SESSION_SECRET`    | Yes        | —                       | Session signing secret; at least 32 characters in production  |
-| `APP_ORIGIN`        | Production | `http://localhost:5173` | Allowed origin for state-changing API requests                |
-| `APP_TIMEZONE`      | No         | `Asia/Kolkata`          | Application timezone                                          |
-| `VITE_APP_TIMEZONE` | No         | `Asia/Kolkata`          | Client date-picker timezone; keep aligned with `APP_TIMEZONE` |
-| `LOG_LEVEL`         | No         | `info`                  | Pino log level                                                |
-| `BCRYPT_COST`       | No         | `12`                    | bcrypt password-hashing cost                                  |
+| Variable            | Required   | Default                 | Description                                                             |
+| ------------------- | ---------- | ----------------------- | ----------------------------------------------------------------------- |
+| `NODE_ENV`          | No         | `development`           | Runtime environment (`development`, `test`, or `production`).           |
+| `PORT`              | No         | `5000`                  | API listening port.                                                     |
+| `DATABASE_URL`      | Yes        | —                       | PostgreSQL application database URL.                                    |
+| `TEST_DATABASE_URL` | Yes        | —                       | PostgreSQL test database URL.                                           |
+| `SESSION_SECRET`    | Yes        | —                       | Session signing secret; at least 32 characters in production.           |
+| `APP_ORIGIN`        | Production | `http://localhost:5173` | Allowed Origin for state-changing API requests; required in production. |
+| `APP_TIMEZONE`      | No         | `Asia/Kolkata`          | Timezone used to determine today and report dates.                      |
+| `VITE_APP_TIMEZONE` | No         | `Asia/Kolkata`          | Client date-picker timezone; keep aligned with `APP_TIMEZONE`.          |
+| `LOG_LEVEL`         | No         | `info`                  | Pino log level.                                                         |
+| `BCRYPT_COST`       | No         | `12`                    | bcrypt work factor (use `4` for tests).                                 |
+
+`server/.env.example` contains every application and client environment variable
+with local-only placeholder values. Never commit `server/.env`.
+
+## API summary
+
+- `GET /api/health` — database-backed health check.
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`,
+  `GET /api/auth/me` — session-based authentication.
+- `GET /api/readings?date=YYYY-MM-DD`, `POST /api/readings`,
+  `PUT /api/readings/:id`, `DELETE /api/readings/:id` — authenticated,
+  owner-scoped reading management.
+- `GET /api/reports?date=YYYY-MM-DD` — authenticated daily, month-to-date, and
+  previous-month statistics.
+
+See [docs/api.md](./docs/api.md) for request/response details,
+[docs/rbac.md](./docs/rbac.md) for access rules, and
+[docs/business-rules.md](./docs/business-rules.md) for the TC-001–TC-020 test
+audit.
+
+## Screenshots
+
+Add screenshots of the login page, populated dashboard, and empty report state
+here before final submission.
 
 ## Notes
 
-Business rule identifiers and their test case mapping are documented in [docs/business-rules.md](./docs/business-rules.md).
+### Assumptions
+
+- “Today” is evaluated in `APP_TIMEZONE`.
+- The four-per-day reading limit is checked before the duplicate-slot check.
+- Report dates cannot be in the future.
+- Authentication uses an HttpOnly, SameSite=Lax session cookie. State-changing
+  requests are protected with an Origin check; no cross-origin API is enabled.
+
+### Potential improvements
+
+- Add session refresh and additional session hardening.
+- Support a per-user timezone.
+- Add CSV export.
+- Add abnormal-value warnings that are informational and clearly non-diagnostic.

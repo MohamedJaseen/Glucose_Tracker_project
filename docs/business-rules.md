@@ -1,30 +1,64 @@
-# Reading business rules
+# Business rules and test audit
 
-| Rule ID | Rule                                                                                                                                   | Error field and exact message                                             | Test case IDs                   |
-| ------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------- |
-| RD-001  | Missing glucose value is checked first.                                                                                                | `value`: “Please enter a glucose value.”                                  | TC-RD-001                       |
-| RD-002  | Glucose value must be an integer from 40 through 600 mg/dl inclusive.                                                                  | `value`: “Value must be between 40 and 600 mg/dl.”                        | TC-RD-002, TC-RD-003, TC-RD-012 |
-| RD-003  | Reading date must be a real `YYYY-MM-DD` date and cannot be after `Clock.today()`. Date comparison uses the date strings.              | `reading_date`: “Date cannot be in the future.”                           | TC-RD-004                       |
-| RD-004  | A patient may have at most four readings on one date. Check this before checking for a used slot.                                      | `reading_date`: “You can add only 4 readings per day.”                    | TC-RD-005                       |
-| RD-005  | A patient may use each reading slot only once per date.                                                                                | `slot`: “You already have a/an {slot label} reading for this date.” (409) | TC-RD-006, TC-RD-007            |
-| RD-006  | Slot must be one of the four domain slots.                                                                                             | `slot`: “Please choose a valid reading slot.”                             | TC-RD-008                       |
-| RD-007  | All operations are scoped to the authenticated user; non-owned IDs are indistinguishable from missing IDs.                             | —: `404 Reading not found.`                                               | TC-RD-009                       |
-| RD-008  | Updates exclude their own reading ID from daily-count and duplicate-slot checks.                                                       | —                                                                         | TC-RD-010                       |
-| RD-009  | Concurrent writes for one user/date are serialized, and database uniqueness/check constraints backstop duplicate and value validation. | Conflict/range error envelope                                             | TC-RD-011                       |
-| RD-010  | CRUD operations return owned readings in product slot order and update timestamps on changes.                                          | —                                                                         | TC-RD-013                       |
+The test case IDs below are the submission audit index. The test names and files
+refer to executable Vitest cases; PostgreSQL-backed cases run when
+`TEST_DATABASE_URL` is configured and are skipped otherwise.
+
+## Rules
+
+| Rule ID    | Rule                                                                                                                                                                 | Error field and exact message                                               |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| AUTH-001   | Registration always creates a patient; a client-supplied role is ignored.                                                                                            | —                                                                           |
+| AUTH-002   | Email addresses are unique.                                                                                                                                          | `409` conflict                                                              |
+| AUTH-003   | Passwords are stored as bcrypt hashes and never returned.                                                                                                            | —                                                                           |
+| AUTH-004   | Unknown emails and wrong passwords have the same login response; unknown emails still incur a dummy bcrypt comparison.                                               | `401 Invalid email or password.`                                            |
+| AUTH-005   | Login regenerates and saves the session before returning success. Session cookies are HttpOnly and SameSite=Lax.                                                     | —                                                                           |
+| AUTH-006   | Logout destroys the server-side session.                                                                                                                             | `204`                                                                       |
+| AUTH-007   | Protected endpoints require a valid session and reload the user from storage.                                                                                        | `401`                                                                       |
+| AUTH-008   | State-changing requests from an untrusted Origin are rejected.                                                                                                       | `403`                                                                       |
+| AUTH-009   | Password length is 8–72 UTF-8 bytes inclusive.                                                                                                                       | `password`                                                                  |
+| RD-001     | Missing glucose value is checked before other reading fields.                                                                                                        | `value`: “Please enter a glucose value.”                                    |
+| RD-002     | Glucose value must be a whole number from 40 through 600 mg/dl inclusive.                                                                                            | `value`: “Value must be between 40 and 600 mg/dl.”                          |
+| RD-003     | Reading date must be a real `YYYY-MM-DD` date and cannot be after `Clock.today()`. Date comparison uses date strings.                                                | `reading_date`: “Date cannot be in the future.”                             |
+| RD-004     | At most four readings may be recorded for one date. Check this before checking for a used slot.                                                                      | `reading_date`: “You can add only 4 readings per day.”                      |
+| RD-005     | Each slot may be used only once per date; the duplicate message uses the correct article and slot label.                                                             | `slot`: “You already have a/an {slot label} reading for this date.” (`409`) |
+| RD-006     | Slot must be one of the four domain slots.                                                                                                                           | `slot`: “Please choose a valid reading slot.”                               |
+| RD-007     | Reading operations are scoped to the authenticated user; non-owned IDs are indistinguishable from missing IDs.                                                       | `404 Reading not found.`                                                    |
+| RD-008     | Updates exclude their own reading ID from daily-count and duplicate-slot checks.                                                                                     | —                                                                           |
+| RD-009     | Concurrent writes for one user/date are serialized; database uniqueness and check constraints backstop duplicate and value validation.                               | Conflict/range error envelope                                               |
+| RD-010     | Owned readings are returned in product slot order and updates refresh timestamps.                                                                                    | —                                                                           |
+| REPORT-001 | Report date defaults to `Clock.today()`, must be valid, and cannot be in the future.                                                                                 | `date`: “Date cannot be in the future.”                                     |
+| REPORT-002 | Daily, month-to-date, and previous-month statistics use the requested date and are scoped to the authenticated user. Empty periods have count 0 and null statistics. | —                                                                           |
+| REPORT-003 | All period aggregates are fetched in one parameterized query; averages are numeric and rounded to one decimal place.                                                 | —                                                                           |
 
 ## Test case index
 
-- **TC-RD-001**: missing value wins over an invalid date.
-- **TC-RD-002**: below-minimum and above-maximum values fail.
-- **TC-RD-003**: fractional and string values fail the whole-number rule.
-- **TC-RD-004**: malformed dates and future dates fail validation.
-- **TC-RD-005**: at four readings, the daily-limit error wins over an existing slot.
-- **TC-RD-006**: duplicate After-lunch slot uses “an” and returns 409.
-- **TC-RD-007**: PostgreSQL unique violation maps to the duplicate-slot error.
-- **TC-RD-008**: invalid slots fail validation.
-- **TC-RD-009**: owner A cannot list, update, or delete owner B's readings; forged `user_id` is ignored.
-- **TC-RD-010**: updating a reading excludes its own ID from both checks.
-- **TC-RD-011**: concurrent duplicate submissions produce exactly one 201 and one conflict.
-- **TC-RD-012**: an invalid value is reported before a future date.
-- **TC-RD-013**: create, list in slot order, update, and delete an owned reading.
+| Test case  | Behavior verified                                                                                                  | Executable test(s)                                                                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **TC-001** | Registration ignores a supplied doctor role.                                                                       | `auth.integration.test.js` — “ignores a role supplied at registration”                                                                                                                      |
+| **TC-002** | Duplicate registration email returns 409.                                                                          | `auth.integration.test.js` — “returns 409 for a duplicate email”                                                                                                                            |
+| **TC-003** | Stored password is a bcrypt hash and is absent from the response.                                                  | `auth.integration.test.js` — “stores a password hash and never returns it”                                                                                                                  |
+| **TC-004** | Unknown and wrong-password logins return identical responses; missing users trigger a dummy comparison.            | `auth.integration.test.js` — “returns identical responses for an unknown email and a wrong password”; `authService.test.js` — “does a dummy password comparison when the email is unknown”  |
+| **TC-005** | Login replaces and saves the session before returning the user; session cookie flags are checked.                  | `authController.test.js` — “regenerates and saves the session before returning the user”; `auth.integration.test.js` — “destroys the session on logout”                                     |
+| **TC-006** | Logout invalidates the session, so the subsequent protected request is unauthorized.                               | `auth.integration.test.js` — “destroys the session on logout”                                                                                                                               |
+| **TC-007** | Protected endpoint denies requests without a session.                                                              | `auth.integration.test.js` — “rejects access to the protected endpoint without a session”                                                                                                   |
+| **TC-008** | State-changing request from an untrusted Origin is rejected.                                                       | `auth.integration.test.js` — “rejects state-changing requests from an untrusted origin”                                                                                                     |
+| **TC-009** | Password minimum/maximum length is measured in UTF-8 bytes.                                                        | `auth.integration.test.js` — “enforces password length in UTF-8 bytes”                                                                                                                      |
+| **TC-010** | Missing glucose value wins over an invalid date.                                                                   | `readingService.test.js` — “reports a missing value before validating other fields”                                                                                                         |
+| **TC-011** | Whole-number/range validation, inclusive boundaries, and database check-constraint mapping.                        | `readingService.test.js` — “rejects value…” and “accepts boundary value…”; `readingRepository.test.js` — “maps check violations to the glucose range error”                                 |
+| **TC-012** | Malformed/future dates are rejected, and invalid value validation precedes future-date validation.                 | `readingService.test.js` — “rejects malformed dates and invalid slots”, “compares date strings to Clock.today and rejects future dates”, and “checks an invalid value before a future date” |
+| **TC-013** | Daily maximum error is checked before a duplicate-slot error.                                                      | `readingService.test.js` — “checks the daily limit before a duplicate slot”                                                                                                                 |
+| **TC-014** | Duplicate slot message uses the correct label/article; database uniqueness violations map to the same conflict.    | `readingService.test.js` — duplicate conflict and article cases; `readingRepository.test.js` — “maps unique violations to the duplicate-slot conflict”                                      |
+| **TC-015** | Owner can CRUD their readings; another user cannot list, edit, or delete them, and a forged `user_id` is ignored.  | `readings.integration.test.js` — CRUD and ownership cases                                                                                                                                   |
+| **TC-016** | Updating a reading excludes its own ID from both daily-count and duplicate-slot checks.                            | `readingService.test.js` — “excludes the updated reading from both target-day checks”                                                                                                       |
+| **TC-017** | Concurrent duplicate submissions produce exactly one successful creation and one conflict.                         | `readings.integration.test.js` — “allows exactly one of two concurrent duplicate submissions”                                                                                               |
+| **TC-018** | 15 October 2026 daily, month-to-date, and previous-month report boundaries and every statistic are correct.        | `reports.integration.test.js` — “calculates every period statistic for 15 October 2026”; `dateRanges.test.js`; `reportStats.test.js`                                                        |
+| **TC-019** | Report defaults to today, empty periods have null stats, and malformed/future dates are rejected.                  | `reports.integration.test.js` — “defaults to Clock.today and returns empty stats for empty periods”; `reportService.test.js` — malformed/future date cases                                  |
+| **TC-020** | Reports are isolated per user; one parameterized query serves the three ranges and normalizes empty/decimal stats. | `reports.integration.test.js` — “isolates report aggregates between users”; `reportRepository.test.js`; `reportStats.test.js`                                                               |
+
+## Reading rule order
+
+Reading creation validates in this order: missing value; whole-number/range;
+date validity and future date; four-per-day limit; duplicate slot. Updates
+exclude the current reading from the last two checks. PostgreSQL constraint
+violations map to the matching client-facing validation error.
