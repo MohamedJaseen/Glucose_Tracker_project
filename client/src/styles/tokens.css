@@ -9,16 +9,20 @@
     "Segoe UI",
     sans-serif;
   color: #342b30;
-  background: #fff7f4;
+  background: #fff8f6;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 
   --color-ink: #342b30;
   --color-muted: #74676d;
   --color-accent: #b94169;
+  --color-accent-dark: #9e3156;
   --color-accent-soft: #f9e6ed;
   --color-surface: #ffffff;
+  --color-background: #fff8f6;
+  --color-border: #f0e2e6;
+  --color-border-strong: #e4d3d9;
   --color-error: #a52e38;
   --radius-card: 1.25rem;
-  --shadow-card: 0 1.25rem 3rem rgb(89 44 61 / 9%);
+  --shadow-card: 0 0.8rem 2rem rgb(89 44 61 / 6%);
 }

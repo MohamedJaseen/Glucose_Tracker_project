@@ -7,14 +7,18 @@ export class ApiError extends Error {
   }
 }
 
-export async function getJson(path) {
+export async function requestJson(path, { method = "GET", body } = {}) {
+  const headers = { Accept: "application/json" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+
   const response = await fetch(path, {
-    method: "GET",
+    method,
     credentials: "include",
-    headers: { Accept: "application/json" },
+    headers,
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
 
-  const payload = await response.json();
+  const payload = response.status === 204 ? null : await response.json();
   if (!response.ok) {
     const error = payload?.error;
     throw new ApiError({
@@ -25,4 +29,8 @@ export async function getJson(path) {
   }
 
   return payload;
+}
+
+export function getJson(path) {
+  return requestJson(path);
 }
