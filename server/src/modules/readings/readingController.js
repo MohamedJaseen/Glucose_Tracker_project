@@ -4,6 +4,10 @@ export function createReadingController({ readingService }) {
       const reading = await readingService.create({
         ...req.body,
         userId: req.user.id,
+        auditContext: {
+          ip: req.ip,
+          userAgent: req.get("user-agent"),
+        },
       });
       return res.status(201).json({ reading });
     },
@@ -13,6 +17,10 @@ export function createReadingController({ readingService }) {
         ...req.body,
         id: req.params.id,
         userId: req.user.id,
+        auditContext: {
+          ip: req.ip,
+          userAgent: req.get("user-agent"),
+        },
       });
       return res.status(200).json({ reading });
     },
@@ -21,6 +29,10 @@ export function createReadingController({ readingService }) {
       await readingService.delete({
         id: req.params.id,
         userId: req.user.id,
+        auditContext: {
+          ip: req.ip,
+          userAgent: req.get("user-agent"),
+        },
       });
       return res.status(204).end();
     },

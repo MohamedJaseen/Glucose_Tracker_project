@@ -42,6 +42,7 @@ function PageHeader({ user, logout, onLogout }) {
         <span className="topbar__greeting">
           Hello, <strong>{user.name}</strong>
         </span>
+        <Link to="/account">Account</Link>
         <Button variant="quiet" disabled={logout.isPending} onClick={onLogout}>
           {logout.isPending ? "Signing out…" : "Sign out"}
         </Button>
@@ -72,7 +73,13 @@ export function DashboardPage({ user }) {
     isUnauthorized(report.error) ||
     isUnauthorized(trend.error)
   ) {
-    return <Navigate to="/login" replace />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ notice: "Your session has expired." }}
+      />
+    );
   }
 
   function saveReading(values) {

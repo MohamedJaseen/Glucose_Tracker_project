@@ -56,9 +56,10 @@ export function createReadingService({
   readingRepository,
   clock,
   onChange = async () => {},
+  auditLogger = { log: async () => {} },
 }) {
   return {
-    async create({ userId, reading_date, slot, value }) {
+    async create({ userId, reading_date, slot, value, auditContext = {} }) {
       validateReadingInput({ reading_date, slot, value }, clock);
 
       const reading = await readingRepository.withDayLock(
@@ -83,10 +84,18 @@ export function createReadingService({
         },
       );
       await onChange(userId);
+      await auditLogger.log({
+        userId,
+        action: "reading.created",
+        resourceType: "reading",
+        resourceId: reading.id,
+        ip: auditContext.ip,
+        userAgent: auditContext.userAgent,
+      });
       return reading;
     },
 
-    async update({ id, userId, reading_date, slot, value }) {
+    async update({ id, userId, reading_date, slot, value, auditContext = {} }) {
       validateReadingInput({ reading_date, slot, value }, clock);
 
       const reading = await readingRepository.withDayLock(
@@ -118,14 +127,30 @@ export function createReadingService({
         },
       );
       await onChange(userId);
+      await auditLogger.log({
+        userId,
+        action: "reading.updated",
+        resourceType: "reading",
+        resourceId: reading.id,
+        ip: auditContext.ip,
+        userAgent: auditContext.userAgent,
+      });
       return reading;
     },
 
-    async delete({ id, userId }) {
+    async delete({ id, userId, auditContext = {} }) {
       if (!(await readingRepository.deleteOwned(id, userId))) {
         throw new NotFoundError("Reading not found.");
       }
       await onChange(userId);
+      await auditLogger.log({
+        userId,
+        action: "reading.deleted",
+        resourceType: "reading",
+        resourceId: id,
+        ip: auditContext.ip,
+        userAgent: auditContext.userAgent,
+      });
     },
 
     async list({ userId, date, page = 1, limit = 20 }) {

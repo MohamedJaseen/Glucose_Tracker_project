@@ -12,7 +12,14 @@ export function createAuthController({
     },
 
     async login(req, res, next) {
-      const user = await authService.login(req.body);
+      const auditContext = {
+        ip: req.ip,
+        userAgent: req.get("user-agent"),
+      };
+      const user = await authService.login({
+        ...req.body,
+        auditContext,
+      });
 
       return req.session.regenerate((error) => {
         if (error) return next(error);
@@ -20,16 +27,31 @@ export function createAuthController({
         req.session.userId = user.id;
         return req.session.save((saveError) => {
           if (saveError) return next(saveError);
-          return res.status(200).json({ user });
+          return authService
+            .loginSucceeded({ userId: user.id, auditContext })
+            .then(() => res.status(200).json({ user }))
+            .catch(next);
         });
       });
     },
 
     logout(req, res, next) {
+      const userId = req.session.userId;
       return req.session.destroy((error) => {
         if (error) return next(error);
-        res.clearCookie(cookieName, cookieOptions);
-        return res.status(204).end();
+        return authService
+          .logout({
+            userId,
+            auditContext: {
+              ip: req.ip,
+              userAgent: req.get("user-agent"),
+            },
+          })
+          .then(() => {
+            res.clearCookie(cookieName, cookieOptions);
+            return res.status(204).end();
+          })
+          .catch(next);
       });
     },
 

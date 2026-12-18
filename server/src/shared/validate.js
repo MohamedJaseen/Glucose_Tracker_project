@@ -8,6 +8,13 @@ export function validate(schemas) {
 
       const result = schema.safeParse(req[section]);
       if (!result.success) {
+        if (
+          result.error.issues.some(
+            (issue) => issue.code === "unrecognized_keys",
+          )
+        ) {
+          return next(new ValidationError("Invalid request."));
+        }
         const issue = result.error.issues[0];
         const field = issue.path.length ? issue.path.join(".") : undefined;
         return next(new ValidationError(issue.message, field));

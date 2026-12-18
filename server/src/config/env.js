@@ -22,6 +22,9 @@ const redisUrl = z.string().refine(
   { message: "must be a valid Redis connection URL" },
 );
 
+const positiveInteger = (fallback) =>
+  z.coerce.number().int().min(1).default(fallback);
+
 const envSchema = z
   .object({
     NODE_ENV: z
@@ -33,6 +36,15 @@ const envSchema = z
     SESSION_SECRET: z.string().min(1),
     REDIS_URL: redisUrl.optional(),
     REPORT_CACHE_TTL_SECONDS: z.coerce.number().int().min(1).default(300),
+    RATE_LIMIT_ENABLED: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((value) => value === "true"),
+    RATE_LIMIT_WINDOW_MS: positiveInteger(15 * 60 * 1000),
+    API_RATE_LIMIT_MAX: positiveInteger(300),
+    AUTH_RATE_LIMIT_MAX: positiveInteger(10),
+    ACCOUNT_RATE_LIMIT_MAX: positiveInteger(20),
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
     APP_ORIGIN: z.string().url().optional(),
     APP_TIMEZONE: z.string().default("Asia/Kolkata"),
     LOG_LEVEL: z
@@ -89,6 +101,12 @@ export function parseEnv(environment) {
     sessionSecret: result.data.SESSION_SECRET,
     redisUrl: result.data.REDIS_URL,
     reportCacheTtlSeconds: result.data.REPORT_CACHE_TTL_SECONDS,
+    rateLimitEnabled: result.data.RATE_LIMIT_ENABLED,
+    rateLimitWindowMs: result.data.RATE_LIMIT_WINDOW_MS,
+    apiRateLimitMax: result.data.API_RATE_LIMIT_MAX,
+    authRateLimitMax: result.data.AUTH_RATE_LIMIT_MAX,
+    accountRateLimitMax: result.data.ACCOUNT_RATE_LIMIT_MAX,
+    trustProxyHops: result.data.TRUST_PROXY_HOPS,
     appOrigin: result.data.APP_ORIGIN ?? "http://localhost:5173",
     appTimezone: result.data.APP_TIMEZONE,
     logLevel: result.data.LOG_LEVEL,

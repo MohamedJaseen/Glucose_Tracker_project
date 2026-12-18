@@ -19,11 +19,18 @@ function createService({ user, existingUser } = {}) {
     compare: vi.fn().mockResolvedValue(true),
     compareDummy: vi.fn().mockResolvedValue(true),
   };
+  const auditLogger = { log: vi.fn().mockResolvedValue(undefined) };
 
   return {
-    service: createAuthService({ userRepository, passwordHasher }),
+    service: createAuthService({
+      userRepository,
+      passwordHasher,
+      auditLogger,
+      emailHashSecret: "test-email-hash-secret",
+    }),
     userRepository,
     passwordHasher,
+    auditLogger,
   };
 }
 
@@ -53,7 +60,7 @@ describe("AuthService", () => {
   });
 
   it("TC-004 does a dummy password comparison when the email is unknown", async () => {
-    const { service, passwordHasher } = createService();
+    const { service, passwordHasher, auditLogger } = createService();
 
     await expect(
       service.login({ email: "missing@example.com", password: "passphrase" }),
@@ -63,10 +70,17 @@ describe("AuthService", () => {
     });
     expect(passwordHasher.compareDummy).toHaveBeenCalledWith("passphrase");
     expect(passwordHasher.compare).not.toHaveBeenCalled();
+    expect(auditLogger.log).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "login.failure",
+        resourceType: "authentication",
+        emailHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+      }),
+    );
   });
 
   it("compares the password against the stored hash for a known user", async () => {
-    const { service, passwordHasher } = createService({
+    const { service, passwordHasher, auditLogger } = createService({
       user: {
         id: "user-1",
         name: "Patient",
@@ -86,5 +100,6 @@ describe("AuthService", () => {
       "stored-hash",
     );
     expect(passwordHasher.compareDummy).not.toHaveBeenCalled();
+    expect(auditLogger.log).not.toHaveBeenCalled();
   });
 });

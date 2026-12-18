@@ -13,6 +13,7 @@ x-server-environment: &server-environment
   TEST_DATABASE_URL: postgres://sweety:sweety@postgres:5432/sweety_test
   APP_ORIGIN: http://localhost:8080
   REDIS_URL: redis://redis:6379
+  TRUST_PROXY_HOPS: "1"
 
 services:
   postgres:

@@ -3,8 +3,8 @@
 ## Account roles
 
 Newly registered accounts always receive the `patient` role. Registration
-ignores a client-supplied role, and there is no public doctor-registration or
-promotion endpoint. Create doctor accounts only from a trusted operator
+rejects unknown fields, including a client-supplied role, and there is no
+public doctor-registration or promotion endpoint. Create doctor accounts only from a trusted operator
 terminal:
 
 ```sh

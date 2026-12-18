@@ -16,7 +16,16 @@ export function ProtectedRoute({ children }) {
     currentUser.error instanceof ApiError &&
     currentUser.error.code === "UNAUTHORIZED"
   ) {
-    return <Navigate to="/login" replace state={{ from: location }} />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{
+          from: location,
+          notice: "Your session has expired.",
+        }}
+      />
+    );
   }
 
   if (currentUser.isError) {

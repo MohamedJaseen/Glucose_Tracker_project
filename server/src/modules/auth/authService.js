@@ -1,4 +1,5 @@
 import { ConflictError, UnauthorizedError } from "../../shared/errors.js";
+import { createHmac } from "node:crypto";
 
 const INVALID_CREDENTIALS = "Invalid email or password.";
 
@@ -7,7 +8,19 @@ function toPublicUser(user) {
   return { id, name, email, role, createdAt };
 }
 
-export function createAuthService({ userRepository, passwordHasher }) {
+export function createAuthService({
+  userRepository,
+  passwordHasher,
+  auditLogger = { log: async () => {} },
+  emailHashSecret,
+}) {
+  if (!emailHashSecret) {
+    throw new Error("An email hash secret is required.");
+  }
+
+  const hashEmail = (email) =>
+    createHmac("sha256", emailHashSecret).update(email).digest("hex");
+
   return {
     async register({ name, email, password }) {
       const normalizedEmail = email.trim().toLowerCase();
@@ -24,18 +37,54 @@ export function createAuthService({ userRepository, passwordHasher }) {
       return toPublicUser(user);
     },
 
-    async login({ email, password }) {
-      const user = await userRepository.findByEmail(email.trim().toLowerCase());
+    async login({ email, password, auditContext = {} }) {
+      const normalizedEmail = email.trim().toLowerCase();
+      const user = await userRepository.findByEmail(normalizedEmail);
       if (!user) {
         await passwordHasher.compareDummy(password);
+        await auditLogger.log({
+          action: "login.failure",
+          resourceType: "authentication",
+          emailHash: hashEmail(normalizedEmail),
+          ip: auditContext.ip,
+          userAgent: auditContext.userAgent,
+        });
         throw new UnauthorizedError(INVALID_CREDENTIALS);
       }
 
       if (!(await passwordHasher.compare(password, user.password_hash))) {
+        await auditLogger.log({
+          action: "login.failure",
+          resourceType: "authentication",
+          emailHash: hashEmail(normalizedEmail),
+          ip: auditContext.ip,
+          userAgent: auditContext.userAgent,
+        });
         throw new UnauthorizedError(INVALID_CREDENTIALS);
       }
 
       return toPublicUser(user);
+    },
+
+    async loginSucceeded({ userId, auditContext = {} }) {
+      await auditLogger.log({
+        userId,
+        action: "login.success",
+        resourceType: "authentication",
+        ip: auditContext.ip,
+        userAgent: auditContext.userAgent,
+      });
+    },
+
+    async logout({ userId, auditContext = {} }) {
+      if (!userId) return;
+      await auditLogger.log({
+        userId,
+        action: "logout",
+        resourceType: "authentication",
+        ip: auditContext.ip,
+        userAgent: auditContext.userAgent,
+      });
     },
 
     async getPrincipal(id) {

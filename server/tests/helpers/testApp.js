@@ -12,6 +12,11 @@ export function testApp({ config = {} } = {}) {
     nodeEnv: "test",
     bcryptCost: Number(process.env.BCRYPT_COST ?? 4),
     logLevel: "silent",
+    rateLimitEnabled: false,
+    rateLimitWindowMs: 15 * 60 * 1000,
+    apiRateLimitMax: 300,
+    authRateLimitMax: 10,
+    accountRateLimitMax: 20,
     ...config,
   });
 }

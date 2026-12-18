@@ -18,7 +18,12 @@ describe.skipIf(!hasTestDatabase)("Demo seed (PostgreSQL)", () => {
   });
 
   beforeEach(async () => {
-    await truncate(container.db, ["session", "readings", "users"]);
+    await truncate(container.db, [
+      "audit_logs",
+      "session",
+      "readings",
+      "users",
+    ]);
   });
 
   afterAll(async () => {

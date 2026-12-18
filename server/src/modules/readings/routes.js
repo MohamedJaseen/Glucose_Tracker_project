@@ -5,15 +5,27 @@ import { validate } from "../../shared/validate.js";
 import { createReadingController } from "./readingController.js";
 import { requireAccess } from "../access/accessPolicy.js";
 
-const readingIdSchema = z.object({
-  id: z.string().uuid({ message: "Reading ID must be a UUID." }),
-});
+const readingIdSchema = z
+  .object({
+    id: z.string().uuid({ message: "Reading ID must be a UUID." }),
+  })
+  .strict();
 
-const readingListQuerySchema = z.object({
-  date: z.string().optional(),
-  page: z.coerce.number().int().min(1).optional(),
-  limit: z.coerce.number().int().min(1).max(100).optional(),
-});
+const readingListQuerySchema = z
+  .object({
+    date: z.string().optional(),
+    page: z.coerce.number().int().min(1).optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+  })
+  .strict();
+
+const readingBodySchema = z
+  .object({
+    reading_date: z.unknown(),
+    slot: z.unknown(),
+    value: z.unknown(),
+  })
+  .strict();
 
 export function createReadingRoutes({ readingService, authService }) {
   const router = Router();
@@ -22,7 +34,13 @@ export function createReadingRoutes({ readingService, authService }) {
   const canWrite = requireAccess("writeOwnReadings");
   const controller = createReadingController({ readingService });
 
-  router.post("/", requireAuth, canWrite, controller.create);
+  router.post(
+    "/",
+    requireAuth,
+    canWrite,
+    validate({ body: readingBodySchema }),
+    controller.create,
+  );
   router.get(
     "/",
     requireAuth,
@@ -35,6 +53,7 @@ export function createReadingRoutes({ readingService, authService }) {
     requireAuth,
     canWrite,
     validate({ params: readingIdSchema }),
+    validate({ body: readingBodySchema }),
     controller.update,
   );
   router.delete(

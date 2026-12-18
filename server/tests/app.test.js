@@ -38,4 +38,36 @@ describe("GET /api/health", () => {
       "private database details",
     );
   });
+
+  it("sets the explicit CSP and no-referrer policy without HSTS in test mode", async () => {
+    const app = createApp({
+      db: { query: vi.fn().mockResolvedValue({ rows: [{ "?column?": 1 }] }) },
+      config: { nodeEnv: "test", rateLimitEnabled: false },
+      logger: createLogger({ level: "silent" }),
+    });
+    const response = await request(app).get("/api/health");
+
+    expect(response.headers["content-security-policy"]).toBe(
+      "default-src 'self';script-src 'self';style-src 'self';img-src 'self' data:;connect-src 'self';frame-ancestors 'none';object-src 'none'",
+    );
+    expect(response.headers["referrer-policy"]).toBe("no-referrer");
+    expect(response.headers["strict-transport-security"]).toBeUndefined();
+  });
+
+  it("rejects state-changing API requests without a JSON content type", async () => {
+    const response = await request(buildApp(vi.fn())).post("/api/anything");
+
+    expect(response.status).toBe(415);
+    expect(response.body.error.code).toBe("UNSUPPORTED_MEDIA_TYPE");
+  });
+
+  it("accepts an empty JSON DELETE and returns the ordinary not-found envelope", async () => {
+    const response = await request(buildApp(vi.fn()))
+      .delete("/api/anything")
+      .set("Content-Type", "application/json")
+      .set("Origin", "http://localhost:5173");
+
+    expect(response.status).toBe(404);
+    expect(response.body.error.code).toBe("NOT_FOUND");
+  });
 });

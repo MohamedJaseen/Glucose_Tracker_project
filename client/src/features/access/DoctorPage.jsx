@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router";
+import { Link, Navigate, useNavigate } from "react-router";
 import { ApiError } from "../../api/httpClient.js";
 import { Alert } from "../../components/ui/Alert.jsx";
 import { Button } from "../../components/ui/Button.jsx";
@@ -36,7 +36,13 @@ export function DoctorPage({ user }) {
       (error) => error instanceof ApiError && error.code === "UNAUTHORIZED",
     )
   ) {
-    return <Navigate to="/login" replace />;
+    return (
+      <Navigate
+        to="/login"
+        replace
+        state={{ notice: "Your session has expired." }}
+      />
+    );
   }
 
   return (
@@ -52,6 +58,7 @@ export function DoctorPage({ user }) {
           <span className="topbar__greeting">
             Doctor <strong>{user.name}</strong>
           </span>
+          <Link to="/account">Account</Link>
           <Button
             variant="quiet"
             disabled={logout.isPending}

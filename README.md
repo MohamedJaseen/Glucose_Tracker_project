@@ -135,6 +135,12 @@ Without it, those integration cases are skipped while unit tests still run.
 | `SESSION_SECRET`           | Yes        | —                       | Session signing secret; at least 32 characters in production.           |
 | `REDIS_URL`                | No         | unset                   | Redis cache connection URL.                                             |
 | `REPORT_CACHE_TTL_SECONDS` | No         | `300`                   | Report cache entry lifetime; version counters do not expire.            |
+| `RATE_LIMIT_ENABLED`       | No         | `true`                  | Enables API, authentication, and account rate limits.                   |
+| `RATE_LIMIT_WINDOW_MS`     | No         | `900000`                | Rate-limit window in milliseconds.                                      |
+| `API_RATE_LIMIT_MAX`       | No         | `300`                   | Maximum API requests per IP in the configured window.                   |
+| `AUTH_RATE_LIMIT_MAX`      | No         | `10`                    | Maximum login or registration requests per IP in the window.            |
+| `ACCOUNT_RATE_LIMIT_MAX`   | No         | `20`                    | Maximum account export/deletion requests per IP in the window.          |
+| `TRUST_PROXY_HOPS`         | No         | `0`                     | Trusted proxy hops; set to one for the Compose Nginx reverse proxy.     |
 | `APP_ORIGIN`               | Production | `http://localhost:5173` | Allowed Origin for state-changing API requests; required in production. |
 | `APP_TIMEZONE`             | No         | `Asia/Kolkata`          | Timezone used to determine today and report dates.                      |
 | `VITE_APP_TIMEZONE`        | No         | `Asia/Kolkata`          | Client date-picker timezone; keep aligned with `APP_TIMEZONE`.          |
@@ -160,11 +166,14 @@ different timezone. Never commit `server/.env`.
   previous-month statistics.
 - `GET /api/reports/trend?month=YYYY-MM` — authenticated slot-level readings
   used by the monthly trend chart.
+- `GET /api/account/export`, `DELETE /api/account` — authenticated data export
+  and password-confirmed account deletion.
 
 See [docs/api.md](./docs/api.md) for request/response details,
 [docs/rbac.md](./docs/rbac.md) for access rules, and
 [docs/business-rules.md](./docs/business-rules.md) for the TC-001–TC-020 test
-audit.
+audit. See [docs/security.md](./docs/security.md) for security controls and
+production deployment notes.
 
 ## Screenshots
 

@@ -29,6 +29,13 @@ export class ForbiddenError extends AppError {
   }
 }
 
+export class UnsupportedMediaTypeError extends AppError {
+  constructor(message = "Content-Type must be application/json.") {
+    super(415, "UNSUPPORTED_MEDIA_TYPE", message);
+    this.name = "UnsupportedMediaTypeError";
+  }
+}
+
 export class NotFoundError extends AppError {
   constructor(message = "Not found.") {
     super(404, "NOT_FOUND", message);

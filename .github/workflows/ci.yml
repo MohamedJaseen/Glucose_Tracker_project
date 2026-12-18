@@ -34,6 +34,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm audit --audit-level=high
       - name: Create test database
         run: PGPASSWORD=sweety psql -h localhost -U sweety -d sweety -c "CREATE DATABASE sweety_test OWNER sweety"
       - run: npm run lint

@@ -17,7 +17,12 @@ describe.skipIf(!hasTestDatabase)("Reports API (PostgreSQL)", () => {
   });
 
   beforeEach(async () => {
-    await truncate(container.db, ["session", "readings", "users"]);
+    await truncate(container.db, [
+      "audit_logs",
+      "session",
+      "readings",
+      "users",
+    ]);
   });
 
   afterAll(async () => {
@@ -163,6 +168,7 @@ describe.skipIf(!hasTestDatabase)("Reports API (PostgreSQL)", () => {
       lowest: 100,
       average: 100,
     });
+    expect(JSON.stringify(ownerReport.body)).not.toContain("600");
     expect(otherReport.body.daily).toMatchObject({
       count: 1,
       highest: 600,

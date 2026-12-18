@@ -15,7 +15,12 @@ describe.skipIf(!hasTestDatabase)("Readings API (PostgreSQL)", () => {
   });
 
   beforeEach(async () => {
-    await truncate(container.db, ["session", "readings", "users"]);
+    await truncate(container.db, [
+      "audit_logs",
+      "session",
+      "readings",
+      "users",
+    ]);
   });
 
   afterAll(async () => {
@@ -84,7 +89,8 @@ describe.skipIf(!hasTestDatabase)("Readings API (PostgreSQL)", () => {
 
     const deletion = await agent
       .delete(`/api/readings/${laterSlot.body.reading.id}`)
-      .set("Origin", appOrigin);
+      .set("Origin", appOrigin)
+      .send({});
     expect(deletion.status).toBe(204);
     expect(
       (await agent.get(`/api/readings?date=${readingDate}`)).body.readings,
@@ -101,18 +107,13 @@ describe.skipIf(!hasTestDatabase)("Readings API (PostgreSQL)", () => {
       slot: "after_dinner",
       user_id: owner.userId,
     });
-    expect(forgedCreate.status).toBe(201);
-    expect(forgedCreate.body.reading.user_id).toBe(other.userId);
+    expect(forgedCreate.status).toBe(400);
+    expect(forgedCreate.body.error.message).toBe("Invalid request.");
 
     const otherList = await other.agent.get(
       `/api/readings?date=${readingDate}`,
     );
-    expect(otherList.body.readings.map(({ id }) => id)).toEqual([
-      forgedCreate.body.reading.id,
-    ]);
-    expect(otherList.body.readings.map(({ id }) => id)).not.toContain(
-      readingId,
-    );
+    expect(otherList.body.readings).toEqual([]);
 
     const edit = await other.agent
       .put(`/api/readings/${readingId}`)
@@ -128,8 +129,13 @@ describe.skipIf(!hasTestDatabase)("Readings API (PostgreSQL)", () => {
 
     expect(edit.status).toBe(404);
     expect(edit.body.error.message).toBe("Reading not found.");
+    expect(edit.body).toEqual({
+      error: { code: "NOT_FOUND", message: "Reading not found." },
+    });
     expect(deletion.status).toBe(404);
     expect(deletion.body.error.message).toBe("Reading not found.");
+    expect(JSON.stringify(edit.body)).not.toContain("owner@example.com");
+    expect(JSON.stringify(deletion.body)).not.toContain("owner@example.com");
     expect(
       (await owner.agent.get(`/api/readings?date=${readingDate}`)).body
         .readings,
@@ -192,5 +198,122 @@ describe.skipIf(!hasTestDatabase)("Readings API (PostgreSQL)", () => {
     expect(
       secondPage.body.data.map(({ reading_date }) => reading_date),
     ).toEqual(["2025-01-12"]);
+  });
+
+  it("rejects forged fields and SQL-like input without changing readings", async () => {
+    const { agent } = await createUser("security-input@example.com");
+    const forged = await createReading(agent, {
+      userId: "00000000-0000-0000-0000-000000000001",
+      id: "00000000-0000-0000-0000-000000000002",
+    });
+    const badDate = await createReading(agent, {
+      reading_date: "2025-01-14' OR 1=1 --",
+    });
+    const badSlot = await createReading(agent, {
+      slot: "morning_fasting' OR 1=1 --",
+    });
+    const badValue = await createReading(agent, {
+      value: "100; DROP TABLE readings; --",
+    });
+    const { rows } = await container.db.query(
+      "SELECT COUNT(*)::int AS count FROM readings",
+    );
+
+    for (const response of [forged, badDate, badSlot, badValue]) {
+      expect(response.status).toBe(400);
+    }
+    expect(forged.body.error.message).toBe("Invalid request.");
+    expect(rows[0].count).toBe(0);
+    const { rows: tableRows } = await container.db.query(
+      "SELECT COUNT(*)::int AS count FROM readings",
+    );
+    expect(tableRows[0].count).toBe(0);
+  });
+
+  it("TC-017B serializes eight concurrent writes at the four-reading cap", async () => {
+    const { agent } = await createUser("parallel-cap@example.com");
+    const slots = [
+      "morning_fasting",
+      "after_breakfast",
+      "after_lunch",
+      "after_dinner",
+      "morning_fasting",
+      "after_breakfast",
+      "after_lunch",
+      "after_dinner",
+    ];
+    const results = await Promise.all(
+      slots.map((slot, index) =>
+        createReading(agent, { slot, value: 100 + index }),
+      ),
+    );
+    const successes = results.filter(({ status }) => status === 201);
+    const rejected = results.filter(({ status }) => status !== 201);
+    const list = await agent.get(`/api/readings?date=${readingDate}`);
+    const { rows } = await container.db.query(
+      "SELECT COUNT(*)::int AS count FROM readings",
+    );
+
+    expect(successes).toHaveLength(4);
+    expect(rejected).toHaveLength(4);
+    expect(
+      rejected.every(
+        ({ status, body }) =>
+          status === 400 &&
+          body.error.message === "You can add only 4 readings per day.",
+      ),
+    ).toBe(true);
+    expect(list.body.readings).toHaveLength(4);
+    expect(rows[0].count).toBe(4);
+  });
+
+  it("audits reading create, update, and delete without glucose values", async () => {
+    const { agent, userId } = await createUser("audit-readings@example.com");
+    const created = await createReading(agent);
+    const readingId = created.body.reading.id;
+    await agent
+      .put(`/api/readings/${readingId}`)
+      .set("Origin", appOrigin)
+      .send({
+        reading_date: readingDate,
+        slot: "morning_fasting",
+        value: 180,
+      });
+    await agent
+      .delete(`/api/readings/${readingId}`)
+      .set("Origin", appOrigin)
+      .send({});
+    const { rows } = await container.db.query(
+      `SELECT action, resource_type, resource_id, user_id, ip, user_agent,
+              email_hash
+       FROM audit_logs WHERE user_id = $1 ORDER BY created_at`,
+      [userId],
+    );
+
+    expect(rows.map(({ action }) => action)).toEqual([
+      "login.success",
+      "reading.created",
+      "reading.updated",
+      "reading.deleted",
+    ]);
+    expect(
+      rows.every(
+        ({ resource_type }) =>
+          resource_type === "reading" || resource_type === "authentication",
+      ),
+    ).toBe(true);
+    expect(rows.every(({ email_hash }) => email_hash === null)).toBe(true);
+    expect(JSON.stringify(rows)).not.toContain("180");
+    expect(rows.every((row) => !("password" in row))).toBe(true);
+
+    await expect(
+      container.db.query(
+        "UPDATE audit_logs SET action = 'tampered' WHERE user_id = $1",
+        [userId],
+      ),
+    ).rejects.toThrow(/append-only/);
+    await expect(
+      container.db.query("DELETE FROM audit_logs WHERE user_id = $1", [userId]),
+    ).rejects.toThrow(/append-only/);
   });
 });

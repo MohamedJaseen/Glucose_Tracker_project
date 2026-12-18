@@ -20,6 +20,11 @@ import { RedisReportCache } from "./infra/redisReportCache.js";
 import { createAccessRepository } from "./modules/access/accessRepository.js";
 import { createAccessService } from "./modules/access/accessService.js";
 import { createAccessRoutes } from "./modules/access/routes.js";
+import { createAuditRepository } from "./modules/audit/auditRepository.js";
+import { createAuditLogger } from "./infra/auditLogger.js";
+import { createAccountRepository } from "./modules/account/accountRepository.js";
+import { createAccountService } from "./modules/account/accountService.js";
+import { createAccountRoutes } from "./modules/account/routes.js";
 
 export function createContainer(config) {
   const db = createDb(config.databaseUrl);
@@ -30,7 +35,14 @@ export function createContainer(config) {
   });
   const userRepository = createUserRepository({ db });
   const passwordHasher = createPasswordHasher({ cost: config.bcryptCost });
-  const authService = createAuthService({ userRepository, passwordHasher });
+  const auditRepository = createAuditRepository({ db });
+  const auditLogger = createAuditLogger({ auditRepository, logger });
+  const authService = createAuthService({
+    userRepository,
+    passwordHasher,
+    auditLogger,
+    emailHashSecret: config.sessionSecret,
+  });
   const cookieName = "sweety.sid";
   const cookieOptions = {
     httpOnly: true,
@@ -47,6 +59,21 @@ export function createContainer(config) {
     authService,
     cookieName,
     cookieOptions,
+    config,
+  });
+  const accountRepository = createAccountRepository({ db });
+  const accountService = createAccountService({
+    accountRepository,
+    userRepository,
+    passwordHasher,
+    auditLogger,
+  });
+  const accountRoutes = createAccountRoutes({
+    accountService,
+    authService,
+    cookieName,
+    cookieOptions,
+    config,
   });
   const reportCache = config.redisUrl
     ? new RedisReportCache({
@@ -69,6 +96,7 @@ export function createContainer(config) {
     readingRepository,
     clock,
     onChange: (userId) => cachedReportService.onReadingChange(userId),
+    auditLogger,
   });
   const readingsRoutes = createReadingRoutes({ readingService, authService });
   const reportsRoutes = createReportRoutes({
@@ -91,6 +119,7 @@ export function createContainer(config) {
     logger,
     sessionMiddleware,
     authRoutes,
+    accountRoutes,
     accessRoutes,
     doctorRoutes,
     readingsRoutes,

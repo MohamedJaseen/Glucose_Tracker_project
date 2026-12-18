@@ -52,6 +52,12 @@ describe("parseEnv", () => {
     expect(parseEnv(validEnvironment)).toMatchObject({
       reportCacheTtlSeconds: 300,
       redisUrl: undefined,
+      rateLimitEnabled: true,
+      rateLimitWindowMs: 900000,
+      apiRateLimitMax: 300,
+      authRateLimitMax: 10,
+      accountRateLimitMax: 20,
+      trustProxyHops: 0,
     });
 
     expect(
@@ -76,5 +82,29 @@ describe("parseEnv", () => {
     expect(() =>
       parseEnv({ ...validEnvironment, REPORT_CACHE_TTL_SECONDS: "0" }),
     ).toThrow(/REPORT_CACHE_TTL_SECONDS/);
+  });
+
+  it("parses configurable rate limits and rejects non-positive limits", () => {
+    expect(
+      parseEnv({
+        ...validEnvironment,
+        RATE_LIMIT_ENABLED: "false",
+        RATE_LIMIT_WINDOW_MS: "60000",
+        API_RATE_LIMIT_MAX: "123",
+        AUTH_RATE_LIMIT_MAX: "4",
+        ACCOUNT_RATE_LIMIT_MAX: "8",
+        TRUST_PROXY_HOPS: "1",
+      }),
+    ).toMatchObject({
+      rateLimitEnabled: false,
+      rateLimitWindowMs: 60000,
+      apiRateLimitMax: 123,
+      authRateLimitMax: 4,
+      accountRateLimitMax: 8,
+      trustProxyHops: 1,
+    });
+    expect(() =>
+      parseEnv({ ...validEnvironment, AUTH_RATE_LIMIT_MAX: "0" }),
+    ).toThrow(/AUTH_RATE_LIMIT_MAX/);
   });
 });

@@ -22,6 +22,7 @@ describe.skipIf(!hasTestDatabase)("Doctor access API (PostgreSQL)", () => {
     await container?.close();
     container = testApp();
     await truncate(container.db, [
+      "audit_logs",
       "session",
       "doctor_access",
       "readings",
@@ -117,7 +118,10 @@ describe.skipIf(!hasTestDatabase)("Doctor access API (PostgreSQL)", () => {
         .set("Origin", appOrigin)
         .send({ doctorEmail: "someone@example.com" }),
       doctor.agent.get("/api/access"),
-      doctor.agent.delete(`/api/access/${accessId}`).set("Origin", appOrigin),
+      doctor.agent
+        .delete(`/api/access/${accessId}`)
+        .set("Origin", appOrigin)
+        .send({}),
     ];
     for (const response of await Promise.all(doctorAccessRoutes)) {
       expect(response.status).toBe(403);
@@ -142,7 +146,8 @@ describe.skipIf(!hasTestDatabase)("Doctor access API (PostgreSQL)", () => {
         }),
       doctor.agent
         .delete("/api/readings/20bb4b92-a59e-4e31-b194-a370355ed3fc")
-        .set("Origin", appOrigin),
+        .set("Origin", appOrigin)
+        .send({}),
     ];
     for (const response of await Promise.all(doctorPatientRoutes)) {
       expect(response.status).toBe(403);
@@ -180,6 +185,7 @@ describe.skipIf(!hasTestDatabase)("Doctor access API (PostgreSQL)", () => {
         await patient.agent
           .delete(`/api/readings/${patientReading.body.reading.id}`)
           .set("Origin", appOrigin)
+          .send({})
       ).status,
     ).toBe(204);
   });
@@ -233,8 +239,13 @@ describe.skipIf(!hasTestDatabase)("Doctor access API (PostgreSQL)", () => {
     const unknownAccess = await doctor.agent.get(
       `/api/doctor/patients/${otherPatient.id}/readings?date=${selectedDate}`,
     );
+    const unknownReport = await doctor.agent.get(
+      `/api/doctor/patients/${otherPatient.id}/reports?date=${selectedDate}`,
+    );
     expect(unknownAccess.status).toBe(404);
     expect(unknownAccess.body.error.message).toBe("Patient not found.");
+    expect(unknownReport.status).toBe(404);
+    expect(unknownReport.body.error.message).toBe("Patient not found.");
 
     const accessId = (await patient.agent.get("/api/access")).body.access[0].id;
     expect(
@@ -242,6 +253,7 @@ describe.skipIf(!hasTestDatabase)("Doctor access API (PostgreSQL)", () => {
         await otherPatient.agent
           .delete(`/api/access/${accessId}`)
           .set("Origin", appOrigin)
+          .send({})
       ).status,
     ).toBe(404);
     expect(
@@ -249,6 +261,7 @@ describe.skipIf(!hasTestDatabase)("Doctor access API (PostgreSQL)", () => {
         await patient.agent
           .delete(`/api/access/${accessId}`)
           .set("Origin", appOrigin)
+          .send({})
       ).status,
     ).toBe(204);
     expect((await patient.agent.get("/api/access")).body.access).toEqual([]);

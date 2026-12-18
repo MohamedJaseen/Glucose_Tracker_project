@@ -4,7 +4,11 @@
 - Use PostgreSQL directly through `pg`; migrations are managed by node-pg-migrate, with `citext` enabled in the baseline migration.
 - Keep HTTP request/response concerns in Express and centralize error envelopes; unexpected failures return a generic message while details stay in server logs.
 - Use same-origin development requests through the Vite `/api` proxy; no CORS middleware is configured.
-- Apply a conservative in-memory API rate limit and return rate-limit failures using the standard error envelope.
+- Apply configurable in-memory API, authentication, and account rate limits and return rate-limit failures using the standard error envelope. Tests disable them by configuration except for a dedicated limiter test.
+- Reject unknown fields in strict request objects and require JSON content type for every state-changing API request.
+- Use an explicit same-origin Content Security Policy and no-referrer policy; emit HSTS only when the API runs in production.
+- The production Nginx SPA response uses the same strict CSP. Vite's development server does not set that policy, so its HMR WebSocket and development-injected styles do not require a production-policy relaxation. If a CSP is added to Vite later, relax only development `connect-src` for its HMR WebSocket and `style-src` for injected styles.
+- Keep audit events append-only with a database trigger; retain only event identifiers, request network metadata, and a one-way email hash for failed login events.
 - Use opaque PostgreSQL-backed sessions, patient-only registration, bcrypt password hashes, and an explicit application-origin allowlist for state-changing requests.
 - In production, require `APP_ORIGIN` to be configured and mark session cookies secure; local development allows the Vite origin at `http://localhost:5173`.
 - Serialize reading create/update validation by user and date with a PostgreSQL transaction advisory lock; retain unique and check constraints as race-safety backstops.

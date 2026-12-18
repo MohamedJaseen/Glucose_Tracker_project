@@ -4,27 +4,37 @@ import { createRequireAuth } from "../auth/requireAuth.js";
 import { validate } from "../../shared/validate.js";
 import { createAccessController } from "./accessController.js";
 
-const accessIdSchema = z.object({
-  id: z.string().uuid({ message: "Access ID must be a UUID." }),
-});
+const accessIdSchema = z
+  .object({
+    id: z.string().uuid({ message: "Access ID must be a UUID." }),
+  })
+  .strict();
 
-const patientIdSchema = z.object({
-  patientId: z.string().uuid({ message: "Patient ID must be a UUID." }),
-});
+const patientIdSchema = z
+  .object({
+    patientId: z.string().uuid({ message: "Patient ID must be a UUID." }),
+  })
+  .strict();
 
-const grantSchema = z.object({
-  doctorEmail: z.string().trim().email().max(320),
-});
+const grantSchema = z
+  .object({
+    doctorEmail: z.string().trim().email().max(320),
+  })
+  .strict();
 
-const patientReadingQuerySchema = z.object({
-  date: z.string().optional(),
-  page: z.coerce.number().int().min(1).optional(),
-  limit: z.coerce.number().int().min(1).max(100).optional(),
-});
+const patientReadingQuerySchema = z
+  .object({
+    date: z.string().optional(),
+    page: z.coerce.number().int().min(1).optional(),
+    limit: z.coerce.number().int().min(1).max(100).optional(),
+  })
+  .strict();
 
-const patientReportQuerySchema = z.object({
-  date: z.string().optional(),
-});
+const patientReportQuerySchema = z
+  .object({
+    date: z.string().optional(),
+  })
+  .strict();
 
 export function createAccessRoutes({ accessService, authService }) {
   const router = Router();

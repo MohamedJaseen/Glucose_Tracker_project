@@ -5,9 +5,11 @@ import { createReportController } from "./reportController.js";
 import { validate } from "../../shared/validate.js";
 import { requireAccess } from "../access/accessPolicy.js";
 
-const trendQuerySchema = z.object({
-  month: z.string().optional(),
-});
+const trendQuerySchema = z
+  .object({
+    month: z.string().optional(),
+  })
+  .strict();
 
 export function createReportRoutes({ reportService, authService }) {
   const router = Router();

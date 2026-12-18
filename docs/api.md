@@ -2,18 +2,18 @@
 
 All responses use the standard `{ "error": { "code", "message", "field"? } }` envelope for errors. Authentication uses an opaque, PostgreSQL-backed session cookie; the session identifier is never returned in a JSON body.
 
-| Method | Path                 | Behavior                                                                                                                       |
-| ------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `POST` | `/api/auth/register` | Creates a patient account and returns `201 { "user": { "id", "name", "email", "role", "createdAt" } }`. Role input is ignored. |
-| `POST` | `/api/auth/login`    | Authenticates credentials, regenerates the session, sets an HTTP-only cookie, and returns the user.                            |
-| `POST` | `/api/auth/logout`   | Destroys the current session, clears its cookie, and returns `204`.                                                            |
-| `GET`  | `/api/auth/me`       | Returns the current authenticated user or `401`.                                                                               |
+| Method | Path                 | Behavior                                                                                                                                                |
+| ------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST` | `/api/auth/register` | Creates a patient account and returns `201 { "user": { "id", "name", "email", "role", "createdAt" } }`. Unknown fields (including `role`) are rejected. |
+| `POST` | `/api/auth/login`    | Authenticates credentials, regenerates the session, sets an HTTP-only cookie, and returns the user.                                                     |
+| `POST` | `/api/auth/logout`   | Destroys the current session, clears its cookie, and returns `204`.                                                                                     |
+| `GET`  | `/api/auth/me`       | Returns the current authenticated user or `401`.                                                                                                        |
 
-Registration and login require an email and password. Passwords must be between 8 and 72 UTF-8 bytes. Registration also requires a name. Unknown email and incorrect password both return `401` with `Invalid email or password.`. Login and registration have a per-process limit of 10 requests per 15 minutes. State-changing requests must include an `Origin` matching `APP_ORIGIN`.
+Registration and login require an email and password. Passwords must be between 8 and 72 UTF-8 bytes. Registration also requires a name. Unknown email and incorrect password both return `401` with `Invalid email or password.`. State-changing requests require `Content-Type: application/json` and an `Origin` matching `APP_ORIGIN`. Object request bodies reject unknown fields with `400 Invalid request.` General, authentication, and account rate limits are configurable with `API_RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX`, `ACCOUNT_RATE_LIMIT_MAX`, and `RATE_LIMIT_WINDOW_MS`.
 
 ## Readings
 
-Every reading endpoint requires an authenticated session. The server always takes the owner ID from the authenticated user; any client-provided `user_id` is ignored.
+Every reading endpoint requires an authenticated session. The server always takes the owner ID from the authenticated user; client-provided ownership or identity fields are rejected.
 
 | Method   | Path                            | Behavior                                                                                                                                                                                                   |
 | -------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -39,7 +39,8 @@ return `400`.
 
 Doctor accounts are created only with the operator command
 `npm run create-doctor -- --email <email> --name <name>`. Public
-registration always creates a patient and ignores role input.
+registration always creates a patient and rejects role input as an unknown
+field.
 
 Patient sharing endpoints require the patient role:
 
@@ -61,3 +62,15 @@ Patients receive `403` for doctor endpoints; doctors receive `403` for patient
 access-management, reading, and report endpoints. A doctor without an active
 grant receives `404 Patient not found.` for patient-specific reads. Doctors
 cannot create, update, or delete readings.
+
+## Account data
+
+| Method   | Path                  | Behavior                                                                                               |
+| -------- | --------------------- | ------------------------------------------------------------------------------------------------------ |
+| `GET`    | `/api/account/export` | Downloads the caller's profile (without the password hash) and readings as JSON.                       |
+| `DELETE` | `/api/account`        | Requires `{ "currentPassword" }`; deletes the account, readings, and all sessions, then returns `204`. |
+
+Account export and deletion require authentication and use the account rate
+limit. Successful operations and selected authentication/reading events are
+recorded in the append-only audit log without passwords, tokens, request
+bodies, or glucose values.
