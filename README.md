@@ -24,6 +24,11 @@ when it is unavailable, the API logs a warning and reads reports from
 PostgreSQL. Nginx serves React and proxies `/api` to the API so session cookies
 remain same-origin.
 
+The separate BullMQ worker shares Redis with report caching and schedules the
+daily reminder at 20:00 in `APP_TIMEZONE`. It logs one `reminder.due` event for
+each patient with fewer than four readings today; it sends no email and logs no
+reading data. Compose starts the worker automatically.
+
 Compose reads its default settings from `server/.env.example`; an optional
 `server/.env` overrides application settings. Compose keeps `NODE_ENV` in
 development mode and overrides the database URLs, API port, and allowed origin
@@ -95,7 +100,8 @@ npm run dev
 The API listens on `http://localhost:5000`; the Vite client listens on
 `http://localhost:5173` and proxies `/api` requests to the API, keeping browser
 requests same-origin. To run them separately, use `npm run dev -w server` and
-`npm run dev -w client` in separate terminals.
+`npm run dev -w client` in separate terminals. Run `npm run worker` in another
+terminal to start the reminder worker.
 
 After running the seed command above, sign in with these local demo credentials:
 

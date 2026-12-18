@@ -11,6 +11,10 @@ flowchart LR
   ReportDecorator --> ReportCache[ReportCache port]
   ReportCache --> Redis[(Redis)]
   ReportCache -. unavailable .-> ReportService
+  Worker[Reminder worker] --> ReminderQueue[BullMQ queue]
+  ReminderQueue --> Redis
+  Worker --> ReminderRepository[Reminder repository]
+  ReminderRepository --> PostgreSQL
 ```
 
 Feature APIs follow the layered flow shown above.
@@ -42,3 +46,8 @@ versioned Redis keys with a TTL. Successful reading mutations increment the
 user's report version. Redis failures are logged and bypassed in favor of the
 report service/database; local deployments without `REDIS_URL` use the null
 cache implementation.
+
+The separate BullMQ worker schedules reminders for 20:00 in `APP_TIMEZONE`.
+It queries patients with fewer than four readings for the clock's current date
+in one aggregate query and logs only a structured reminder event with the
+patient ID and date.
