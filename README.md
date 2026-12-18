@@ -99,9 +99,22 @@ npm run dev
 
 The API listens on `http://localhost:5000`; the Vite client listens on
 `http://localhost:5173` and proxies `/api` requests to the API, keeping browser
-requests same-origin. To run them separately, use `npm run dev -w server` and
-`npm run dev -w client` in separate terminals. Run `npm run worker` in another
-terminal to start the reminder worker.
+requests same-origin.
+
+To run them separately, start each command in its own terminal:
+
+```sh
+# Terminal 1: API
+npm run dev -w server
+```
+
+```sh
+# Terminal 2: React client
+npm run dev -w client
+```
+
+Optionally, run `npm run worker` in another terminal to start the reminder
+worker.
 
 After running the seed command above, sign in with these local demo credentials:
 
@@ -177,20 +190,29 @@ production deployment notes.
 
 ## Screenshots
 
-The dashboard screenshot uses representative local fixture responses for the
-visual preview; it contains no real patient data.
+These screenshots show the main patient and doctor screens. They use
+representative synthetic fixture responses for visual preview and contain no
+real patient data.
 
-### Sign in
+### Authentication
 
 ![Sweety sign-in page](./docs/screenshots/login.png)
 
-### Create an account
-
 ![Sweety registration page](./docs/screenshots/register.png)
 
-### Dashboard
+### Patient dashboard
 
 ![Sweety dashboard with readings, report cards, and monthly trend](./docs/screenshots/dashboard.png)
+
+![Sweety dashboard with empty readings and report states](./docs/screenshots/empty-state.png)
+
+### Account
+
+![Sweety account export and deletion page](./docs/screenshots/account.png)
+
+### Doctor view
+
+![Sweety doctor view with a shared patient's readings and reports](./docs/screenshots/doctor.png)
 
 ## Notes
 
