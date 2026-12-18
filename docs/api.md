@@ -34,3 +34,30 @@ the selected month's readings for the current user as
 `{ "month": "YYYY-MM", "readings": [{ "date", "slot", "value" }] }`.
 The month defaults to the current application month; invalid month values
 return `400`.
+
+## Doctor access
+
+Doctor accounts are created only with the operator command
+`npm run create-doctor -- --email <email> --name <name>`. Public
+registration always creates a patient and ignores role input.
+
+Patient sharing endpoints require the patient role:
+
+| Method   | Path              | Behavior                                                                                       |
+| -------- | ----------------- | ---------------------------------------------------------------------------------------------- |
+| `POST`   | `/api/access`     | Accepts `{ "doctorEmail" }`; returns the same generic response whether or not a doctor exists. |
+| `GET`    | `/api/access`     | Lists active doctors with access to the current patient.                                       |
+| `DELETE` | `/api/access/:id` | Revokes the current patient's grant; returns `204` or `404`.                                   |
+
+Doctor endpoints require the doctor role:
+
+| Method | Path                                                       | Behavior                             |
+| ------ | ---------------------------------------------------------- | ------------------------------------ |
+| `GET`  | `/api/doctor/patients`                                     | Lists patients with an active grant. |
+| `GET`  | `/api/doctor/patients/:patientId/readings?date=YYYY-MM-DD` | Reads that patient's readings.       |
+| `GET`  | `/api/doctor/patients/:patientId/reports?date=YYYY-MM-DD`  | Reads that patient's report.         |
+
+Patients receive `403` for doctor endpoints; doctors receive `403` for patient
+access-management, reading, and report endpoints. A doctor without an active
+grant receives `404 Patient not found.` for patient-specific reads. Doctors
+cannot create, update, or delete readings.

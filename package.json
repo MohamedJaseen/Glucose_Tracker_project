@@ -11,6 +11,7 @@
   },
   "scripts": {
     "dev": "concurrently -k -n server,client -c blue,green \"npm:dev -w server\" \"npm:dev -w client\"",
+    "create-doctor": "npm run create-doctor --workspace @sweety/server --",
     "test": "npm run test -w server && npm run test -w client",
     "lint": "eslint .",
     "format": "prettier --write .",

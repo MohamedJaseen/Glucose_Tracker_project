@@ -36,5 +36,22 @@ export function createUserRepository({ db }) {
         throw error;
       }
     },
+
+    async createDoctor({ name, email, passwordHash }) {
+      try {
+        const { rows } = await db.query(
+          `INSERT INTO users (name, email, password_hash, role)
+           VALUES ($1, $2, $3, 'doctor')
+           RETURNING id, name, email, role, created_at`,
+          [name, email, passwordHash],
+        );
+        return rows[0];
+      } catch (error) {
+        if (error.code === "23505") {
+          throw new ConflictError("An account with this email already exists.");
+        }
+        throw error;
+      }
+    },
   };
 }

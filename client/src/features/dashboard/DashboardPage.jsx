@@ -17,6 +17,7 @@ import { ReadingForm } from "../readings/ReadingForm.jsx";
 import { ReadingList } from "../readings/ReadingList.jsx";
 import { ReportCards } from "../reports/ReportCards.jsx";
 import { useReport, useTrend } from "../reports/reportsHooks.js";
+import { PatientAccessPanel } from "../access/PatientAccessPanel.jsx";
 
 const TrendChart = lazy(() =>
   import("../reports/TrendChart.jsx").then((module) => ({
@@ -205,6 +206,7 @@ export function DashboardPage({ user }) {
             </Suspense>
           </section>
         </div>
+        <PatientAccessPanel />
       </main>
     </div>
   );

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createRequireAuth } from "../auth/requireAuth.js";
 import { validate } from "../../shared/validate.js";
 import { createReadingController } from "./readingController.js";
+import { requireAccess } from "../access/accessPolicy.js";
 
 const readingIdSchema = z.object({
   id: z.string().uuid({ message: "Reading ID must be a UUID." }),
@@ -17,24 +18,29 @@ const readingListQuerySchema = z.object({
 export function createReadingRoutes({ readingService, authService }) {
   const router = Router();
   const requireAuth = createRequireAuth({ authService });
+  const canRead = requireAccess("readOwnReadings");
+  const canWrite = requireAccess("writeOwnReadings");
   const controller = createReadingController({ readingService });
 
-  router.post("/", requireAuth, controller.create);
+  router.post("/", requireAuth, canWrite, controller.create);
   router.get(
     "/",
     requireAuth,
+    canRead,
     validate({ query: readingListQuerySchema }),
     controller.list,
   );
   router.put(
     "/:id",
     requireAuth,
+    canWrite,
     validate({ params: readingIdSchema }),
     controller.update,
   );
   router.delete(
     "/:id",
     requireAuth,
+    canWrite,
     validate({ params: readingIdSchema }),
     controller.delete,
   );

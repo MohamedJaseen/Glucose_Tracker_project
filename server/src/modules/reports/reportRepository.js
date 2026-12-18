@@ -4,7 +4,7 @@ export function createReportRepository({ db }) {
   return {
     async getTrend({ userId, from, to }) {
       const { rows } = await db.query(
-        `SELECT reading_date, slot, value
+        `SELECT reading_date::text AS reading_date, slot, value
          FROM readings
          WHERE user_id = $1 AND reading_date BETWEEN $2 AND $3
          ORDER BY reading_date, array_position($4::text[], slot)`,

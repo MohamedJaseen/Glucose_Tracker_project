@@ -17,6 +17,9 @@ import { createCachedReportService } from "./modules/reports/cachedReportService
 import { createReportRoutes } from "./modules/reports/routes.js";
 import { NullReportCache } from "./infra/nullReportCache.js";
 import { RedisReportCache } from "./infra/redisReportCache.js";
+import { createAccessRepository } from "./modules/access/accessRepository.js";
+import { createAccessService } from "./modules/access/accessService.js";
+import { createAccessRoutes } from "./modules/access/routes.js";
 
 export function createContainer(config) {
   const db = createDb(config.databaseUrl);
@@ -72,12 +75,24 @@ export function createContainer(config) {
     reportService: cachedReportService,
     authService,
   });
+  const accessRepository = createAccessRepository({ db });
+  const accessService = createAccessService({
+    accessRepository,
+    readingService,
+    reportService: cachedReportService,
+  });
+  const { accessRoutes, doctorRoutes } = createAccessRoutes({
+    accessService,
+    authService,
+  });
   const app = createApp({
     db,
     config,
     logger,
     sessionMiddleware,
     authRoutes,
+    accessRoutes,
+    doctorRoutes,
     readingsRoutes,
     reportsRoutes,
   });

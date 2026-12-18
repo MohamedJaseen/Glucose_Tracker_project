@@ -37,6 +37,18 @@ docker compose exec server npm run seed
 Use the demo credentials documented below, or register a new patient account.
 Stop the stack with `docker compose down`; the PostgreSQL named volume remains.
 
+Doctor accounts are created only by an operator command; registration never
+creates or promotes a doctor. From the repository root, run:
+
+```sh
+npm run create-doctor -- --email doctor@example.com --name "Dr Example"
+```
+
+The command creates a random temporary password and prints it once. Share it
+securely with the doctor. Patients can grant and revoke read-only access from
+the dashboard; doctors sign in at the same login page and see their assigned
+patients at `/doctor`.
+
 ## Run locally with Node.js
 
 For Vite hot reload and a host-run API:

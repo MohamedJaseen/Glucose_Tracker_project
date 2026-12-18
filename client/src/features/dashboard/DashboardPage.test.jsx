@@ -80,6 +80,9 @@ describe("DashboardPage", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (path) => {
+        if (path === "/api/access") {
+          return jsonResponse(200, { access: [] });
+        }
         if (path.startsWith("/api/readings")) {
           return jsonResponse(200, { readings });
         }
@@ -125,6 +128,9 @@ describe("DashboardPage", () => {
       value: 145,
     };
     const fetchMock = vi.fn(async (path, options = {}) => {
+      if (path === "/api/access") {
+        return jsonResponse(200, { access: [] });
+      }
       if (path === "/api/readings" && options.method === "POST") {
         expect(JSON.parse(options.body)).toEqual({
           reading_date: todayInAppTimezone(),
@@ -208,6 +214,9 @@ describe("DashboardPage", () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async (path, options = {}) => {
+        if (path === "/api/access") {
+          return jsonResponse(200, { access: [] });
+        }
         if (path.startsWith("/api/readings") && options.method === "POST") {
           return jsonResponse(400, {
             error: {
@@ -260,6 +269,9 @@ describe("DashboardPage", () => {
       },
     ];
     const fetchMock = vi.fn(async (path, options = {}) => {
+      if (path === "/api/access") {
+        return jsonResponse(200, { access: [] });
+      }
       if (path === "/api/readings/reading-edit" && options.method === "PUT") {
         readings = [{ ...readings[0], ...JSON.parse(options.body) }];
         return jsonResponse(200, { reading: readings[0] });

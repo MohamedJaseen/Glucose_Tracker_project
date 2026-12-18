@@ -14,6 +14,8 @@ export function createApp({
   logger,
   sessionMiddleware,
   authRoutes,
+  accessRoutes,
+  doctorRoutes,
   readingsRoutes,
   reportsRoutes,
 }) {
@@ -30,6 +32,7 @@ export function createApp({
   app.use(
     "/api",
     rateLimit({
+      limit: 100,
       standardHeaders: true,
       legacyHeaders: false,
       handler: (_req, res) => {
@@ -47,6 +50,8 @@ export function createApp({
     app.use("/api", sessionMiddleware);
     app.use("/api/auth", authRoutes);
   }
+  if (accessRoutes) app.use("/api/access", accessRoutes);
+  if (doctorRoutes) app.use("/api/doctor", doctorRoutes);
   if (readingsRoutes) app.use("/api/readings", readingsRoutes);
   if (reportsRoutes) app.use("/api/reports", reportsRoutes);
   app.use("/api", createHealthRoutes({ db }));

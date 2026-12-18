@@ -3,7 +3,7 @@ import { READING_SLOTS } from "../../domain/slots.js";
 import { ConflictError, ValidationError } from "../../shared/errors.js";
 
 const READING_COLUMNS =
-  "id, user_id, reading_date, slot, value, created_at, updated_at";
+  "id, user_id, reading_date::text AS reading_date, slot, value, created_at, updated_at";
 
 function mapConstraintError(error, slot) {
   if (error.code === "23505") {
