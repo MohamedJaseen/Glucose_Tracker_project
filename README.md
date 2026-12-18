@@ -177,8 +177,20 @@ production deployment notes.
 
 ## Screenshots
 
-Add screenshots of the login page, populated dashboard, and empty report state
-here before final submission.
+The dashboard screenshot uses representative local fixture responses for the
+visual preview; it contains no real patient data.
+
+### Sign in
+
+![Sweety sign-in page](./docs/screenshots/login.png)
+
+### Create an account
+
+![Sweety registration page](./docs/screenshots/register.png)
+
+### Dashboard
+
+![Sweety dashboard with readings, report cards, and monthly trend](./docs/screenshots/dashboard.png)
 
 ## Notes
 
